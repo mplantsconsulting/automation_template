@@ -67,19 +67,18 @@ AI が行う手順の詳しい中身は、各コマンドのファイル（`.cla
 ### あなたがすること
 
 1. このリポジトリを手元に置く。
-2. Notion の内部インテグレーションのトークンを、管理者に発行してもらう。
-3. トークンを環境変数か `.env` に入れ、接続を確かめる。
+2. 自分の区分（リーダー、社員、インターン）のトークンを、管理者から受け取る。区分ごとに届くデータベースが違います（[reference/notion-workspace.md](reference/notion-workspace.md) の「API のインテグレーション」）。
+3. トークンを環境変数か `.env` に入れ、届く範囲を確かめる。
 
-このトークンは給与を含むページへ到達できます。CI やログへ出さないでください。
-スクリプトも `CI` 環境変数を見つけると実行を拒否します。
+トークンは CI やログへ出さず、ほかの人に渡さないでください。スクリプトも `CI` 環境変数を見つけると実行を拒否します。
 
 ### コマンド
 
 ```bash
 git clone https://github.com/mplantsconsulting/automation_template.git
 cd automation_template
-export NOTION_TOKEN=ntn_xxx        # または .env に書く
-node scripts/notion.mjs members    # 名前が並べば接続できている
+export NOTION_TOKEN=ntn_xxx                           # または .env に書く
+node scripts/notion.mjs access-check --role staff     # 区分は leader / staff / intern。エラーで止まらなければよい
 ```
 
 ## 1. 案件資料を書く
@@ -220,6 +219,8 @@ AI は GitHub にリポジトリを作って `dev` を既定のブランチに�
 | タスクに PR のリレーションが付かない | Issue/PR は GitHub から毎時同期される。次の同期で付く。本文のリンクは先に入っている |
 | `TSK-000 が見つからない` | 番号か接頭辞の間違い。タスクは `TSK`、プロジェクトは `PJ` |
 | クライアント名で止まる | Notion の登録名と違う。`node scripts/notion.mjs clients` で確認する |
+| `404` と出て止まる | トークンの区分が届かないデータベースを使おうとしている。インターン用では、クライアントとメンバーは使えない。`access-check` で届く範囲を確かめる |
+| `429` と出て、待ってやり直す | 同時に使う人が多く、回数の上限に当たった。数回まで自動でやり直す |
 
 ### 見積と実績
 

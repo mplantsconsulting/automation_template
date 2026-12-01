@@ -32,7 +32,7 @@
 
 | ファイル | 内容 |
 | --- | --- |
-| [reference/notion-workspace.md](reference/notion-workspace.md) | Notion のデータベース、列、選択肢、既知の癖 |
+| [reference/notion-workspace.md](reference/notion-workspace.md) | Notion のデータベース、列、選択肢、API のトークンの区分、既知の癖 |
 | [reference/estimate-baseline.md](reference/estimate-baseline.md) | 見積の種別、数える単位、基準の値、改訂の記録 |
 
 ## テンプレート一覧
@@ -84,7 +84,9 @@ automation_template/
 └── scripts/
     ├── notion.mjs            # Notion を読み書きする CLI
     ├── notion-body.mjs       # 本文と Markdown の変換、節の範囲。API を呼ばない
-    └── notion-body.test.mjs  # notion-body.mjs のテスト
+    ├── notion-access.mjs     # トークンの区分と、届く範囲の比べ方。API を呼ばない
+    ├── notion-retry.mjs      # 混んでいて断られたときのやり直し。API を呼ばない
+    └── *.test.mjs            # 上の 3 つのテスト
 ```
 
 ## テスト

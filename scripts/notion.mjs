@@ -3,11 +3,14 @@
 // 案件資料 → プロジェクト → タスク → PR の流れで使う。詳細は rules/notion.md を参照。
 //
 // 認証: 環境変数 NOTION_TOKEN。NOTION_ENV_FILE で .env のパスを指定してもよい。
-// このトークンは給与を含むページへ到達できるため、CI では実行しない。
+// トークンは区分（リーダー用、社員用、インターン用）ごとに配る。届く範囲は access-check で確かめる。
+// 管理者のトークンは給与を含むページへ到達できることがあるため、CI では実行しない。
 
 import fs from "node:fs";
 import path from "node:path";
+import { compareAccess, normalizeId, ROLE_DATABASES } from "./notion-access.mjs";
 import { bodyBlocks, findSection, headingLevel, plain, richText, richToMarkdown } from "./notion-body.mjs";
+import { isRetryable, MAX_ATTEMPTS, retryDelayMs } from "./notion-retry.mjs";
 
 const API = "https://api.notion.com/v1";
 const VERSION = "2022-06-28";
@@ -92,27 +95,40 @@ function loadToken() {
 
 const TOKEN = loadToken();
 
+// 回数の上限はワークスペースの全員で共有するので、同時に使うと 429 が返る。待ってやり直す（notion-retry.mjs）。
 async function notion(endpoint, method = "GET", body) {
-  const res = await fetch(API + endpoint, {
-    method,
-    headers: {
-      Authorization: `Bearer ${TOKEN}`,
-      "Notion-Version": VERSION,
-      "Content-Type": "application/json",
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const text = await res.text();
-  if (!res.ok) {
-    let detail = text.slice(0, 400);
-    try {
-      detail = JSON.parse(text).message || detail;
-    } catch {
-      // 応答が JSON でない場合は本文をそのまま使う
+  for (let attempt = 1; ; attempt += 1) {
+    const res = await fetch(API + endpoint, {
+      method,
+      headers: {
+        Authorization: `Bearer ${TOKEN}`,
+        "Notion-Version": VERSION,
+        "Content-Type": "application/json",
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    if (res.ok) return text ? JSON.parse(text) : {};
+    if (isRetryable(res.status, method) && attempt < MAX_ATTEMPTS) {
+      const delay = retryDelayMs(res.headers.get("retry-after"), attempt);
+      console.error(`Notion API ${res.status}。${delay / 1000} 秒待ってやり直す（${attempt}/${MAX_ATTEMPTS - 1}）。`);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      continue;
     }
-    fail(`Notion API ${res.status} ${method} ${endpoint}: ${detail}`);
+    failResponse(res.status, method, endpoint, text);
   }
-  return text ? JSON.parse(text) : {};
+}
+
+function failResponse(status, method, endpoint, text) {
+  let detail = text.slice(0, 400);
+  try {
+    detail = JSON.parse(text).message || detail;
+  } catch {
+    // 応答が JSON でない場合は本文をそのまま使う
+  }
+  // 404 は、このトークンの区分がそのデータベースにつながっていないときにも返る。
+  const hint = status === 404 ? " このトークンが届かない場所かもしれない。access-check で届く範囲を確かめる。" : "";
+  fail(`Notion API ${status} ${method} ${endpoint}: ${detail}${hint}`);
 }
 
 async function queryAll(dbId, filter) {
@@ -884,6 +900,55 @@ async function taskArchive(args) {
   output({ ...summarize(page, "task"), archived: true });
 }
 
+// トークンが届く範囲を、区分に決めたデータベースと比べる（rules/notion.md の「権限と秘密情報」）。
+// 決めていない場所につながっているか、決めたデータベースに届かなければ、終了コード 1 で止まる。
+async function accessCheck(args) {
+  const roles = Object.keys(ROLE_DATABASES);
+  const role = requireChoice("--role", args.role, roles);
+  if (!role) fail(`--role は必須。${roles.join(" / ")} のいずれか。`);
+
+  const objects = [];
+  let cursor;
+  do {
+    const page = await notion("/search", "POST", { page_size: 100, ...(cursor ? { start_cursor: cursor } : {}) });
+    objects.push(...page.results.filter((o) => !o.archived && !o.in_trash));
+    cursor = page.has_more ? page.next_cursor : undefined;
+  } while (cursor);
+
+  // ブロックの中に置かれたページは、親がブロックになる。ページまでたどるため、ブロックの親を引いておく。
+  const blockParents = new Map();
+  const pending = objects.filter((o) => o.parent?.type === "block_id").map((o) => o.parent.block_id);
+  while (pending.length) {
+    const id = normalizeId(pending.pop());
+    if (blockParents.has(id)) continue;
+    const blockPage = await notion(`/blocks/${id}`);
+    blockParents.set(id, blockPage.parent);
+    if (blockPage.parent?.type === "block_id") pending.push(blockPage.parent.block_id);
+  }
+
+  const allowedKeys = ROLE_DATABASES[role];
+  const { unexpected, missing } = compareAccess(objects, blockParents, allowedKeys.map((k) => DB[k]));
+  const labelOf = (o) => {
+    const rich = o.object === "database" ? o.title : Object.values(o.properties || {}).find((p) => p.type === "title")?.title;
+    return { object: o.object, title: plain(rich) || "(無題)", url: o.url };
+  };
+  const me = await notion("/users/me");
+  const result = {
+    integration: me.name || null,
+    role,
+    reachable: {
+      databases: objects.filter((o) => o.object === "database").length,
+      pages: objects.filter((o) => o.object === "page").length,
+    },
+    unexpected: unexpected.map(labelOf),
+    missing: allowedKeys.filter((k) => missing.includes(DB[k])),
+  };
+  output(result);
+  if (result.unexpected.length || result.missing.length) {
+    fail("届く範囲が区分の決まりと違う。unexpected の接続を外すか、missing のデータベースにつなぐ。");
+  }
+}
+
 async function members() {
   const pages = await queryAll(DB.member, {
     property: "在籍状況",
@@ -924,6 +989,7 @@ const COMMANDS = {
   "body-set": bodySet,
   "body-get": bodyGet,
   "body-section": bodySection,
+  "access-check": accessCheck,
   members,
   clients,
 };
@@ -962,6 +1028,8 @@ if (!command || !COMMANDS[command]) {
                  [--append] [--dry-run]
                  1 つの節だけを差し替える。--append なら節の末尾へ足す。ほかの節は触らない。
                  「現在地（日付）」のような括弧書き付きの見出しも、括弧の前の文字で選べる
+  access-check   --role leader|staff|intern
+                 トークンが届く範囲を、区分に決めたデータベースと比べる。違えば終了コード 1
   members       在籍メンバーの一覧
   clients        クライアントの一覧`);
   process.exit(1);

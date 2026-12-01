@@ -27,7 +27,7 @@ allowed-tools: Read, Glob, Write, Bash(node scripts/notion.mjs:*), Bash(gh repo 
    | `rules/` | `rules/` |
    | `reference/` | `reference/` |
    | `.claude/commands/` | `.claude/commands/` |
-   | `scripts/notion.mjs`、`scripts/notion-body.mjs` | `scripts/`（テストは写さない） |
+   | `scripts/` の `*.mjs`（`*.test.mjs` を除く） | `scripts/` |
    | `templates/PULL_REQUEST_TEMPLATE.md` | `.github/PULL_REQUEST_TEMPLATE.md` |
    | `templates/ISSUE_TEMPLATE/` | `.github/ISSUE_TEMPLATE/` |
    | `templates/CLAUDE_template.md` | `CLAUDE.md` と `AGENTS.md`（同じ内容） |
