@@ -6,6 +6,10 @@
 種別は `追加` / `変更` / `削除` のいずれか。
 内容は 1 文で書き、PR 1 本につき 1 行にする。細かい経緯は PR に書く。
 
+## 2026-12
+
+- 2026-12-01 追加 rules/notion.md, reference/notion-workspace.md, scripts/, start.md, README.md, .claude/commands/repo-setup.md, CLAUDE.md, AGENTS.md: Notion のトークンをリーダー用、社員用、インターン用に分けて届くデータベースを絞り、access-check で確かめ、混んでいるときは待ってやり直すようにした（#12）
+
 ## 2026-11
 
 - 2026-11-27 追加 .claude/commands/, scripts/, start.md, README.md, rules/git.md, CLAUDE.md, AGENTS.md: リポジトリを作る /repo-setup、タスクを閉じる /task-close、プロジェクトを完了にする /project-close を足し、本文の節だけを差し替えられるようにした（#11）
