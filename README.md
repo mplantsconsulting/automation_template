@@ -18,7 +18,7 @@
 | Node.js 20 以上 | `node --version` |
 | [GitHub CLI](https://cli.github.com/)（`mplantsconsulting` の組織に入っていること） | `gh auth status` |
 
-Notion のトークンを小宮から受け取り、コピーしてから次を実行します。トークンは人に渡さず、チャットやログに貼らないでください。
+Notion のトークンを小宮から受け取り、コピーしてから次を実行します。
 
 ```bash
 git clone https://github.com/mplantsconsulting/automation_template.git
