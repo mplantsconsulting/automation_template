@@ -903,9 +903,8 @@ async function taskArchive(args) {
 // トークンが届く範囲を、区分に決めたデータベースと比べる（rules/notion.md の「権限と秘密情報」）。
 // 決めていない場所につながっているか、決めたデータベースに届かなければ、終了コード 1 で止まる。
 async function accessCheck(args) {
-  const roles = Object.keys(ROLE_DATABASES);
-  const role = requireChoice("--role", args.role, roles);
-  if (!role) fail(`--role は必須。${roles.join(" / ")} のいずれか。`);
+  // 今はどの区分も同じ範囲なので、省いたら社員用の範囲で確かめる。
+  const role = requireChoice("--role", args.role, Object.keys(ROLE_DATABASES)) || "staff";
 
   const objects = [];
   let cursor;
@@ -1028,7 +1027,7 @@ if (!command || !COMMANDS[command]) {
                  [--append] [--dry-run]
                  1 つの節だけを差し替える。--append なら節の末尾へ足す。ほかの節は触らない。
                  「現在地（日付）」のような括弧書き付きの見出しも、括弧の前の文字で選べる
-  access-check   --role leader|staff|intern
+  access-check   [--role leader|staff|intern]
                  トークンが届く範囲を、区分に決めたデータベースと比べる。違えば終了コード 1
   members       在籍メンバーの一覧
   clients        クライアントの一覧`);

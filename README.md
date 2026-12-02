@@ -18,16 +18,14 @@
 | Node.js 20 以上 | `node --version` |
 | [GitHub CLI](https://cli.github.com/)（`mplantsconsulting` の組織に入っていること） | `gh auth status` |
 
-Notion のトークンは区分（リーダー `leader`、社員 `staff`、インターン `intern`）ごとに分けています。自分の区分のトークンを小宮から受け取ってください。どの区分でも、すべてのコマンドを使えます。
-
-トークンをコピーしてから、次を実行します。トークンは人に渡さず、チャットやログに貼らないでください。
+Notion のトークンを小宮から受け取り、コピーしてから次を実行します。トークンは人に渡さず、チャットやログに貼らないでください。
 
 ```bash
 git clone https://github.com/mplantsconsulting/automation_template.git
 cd automation_template
 printf 'NOTION_TOKEN=%s\n' "$(pbpaste)" > ~/.notion.env && chmod 600 ~/.notion.env
 echo 'export NOTION_ENV_FILE=~/.notion.env' >> ~/.zshrc && source ~/.zshrc
-node scripts/notion.mjs access-check --role <区分>   # エラーで止まらなければ準備完了
+node scripts/notion.mjs access-check   # 止まらなければ準備完了
 ```
 
 ## 使い方

@@ -68,7 +68,7 @@ AI が行う手順の詳しい中身は、各コマンドのファイル（`.cla
 ### あなたがすること
 
 1. このリポジトリを手元に置く。
-2. 自分の区分（リーダー、社員、インターン）のトークンを、管理者から受け取る。届くデータベースは [reference/notion-workspace.md](reference/notion-workspace.md) の「API のインテグレーション」にあります。
+2. Notion のトークンを、管理者から受け取る。届くデータベースは [reference/notion-workspace.md](reference/notion-workspace.md) の「API のインテグレーション」にあります。
 3. トークンを環境変数か `.env` に入れ、届く範囲を確かめる。
 
 トークンは CI やログへ出さず、ほかの人に渡さないでください。スクリプトも `CI` 環境変数を見つけると実行を拒否します。
@@ -79,7 +79,7 @@ AI が行う手順の詳しい中身は、各コマンドのファイル（`.cla
 git clone https://github.com/mplantsconsulting/automation_template.git
 cd automation_template
 export NOTION_TOKEN=ntn_xxx                           # または .env に書く
-node scripts/notion.mjs access-check --role staff     # 区分は leader / staff / intern。エラーで止まらなければよい
+node scripts/notion.mjs access-check                 # エラーで止まらなければよい
 ```
 
 ## 1. 案件資料を書く
