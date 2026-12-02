@@ -33,8 +33,8 @@ AWS のアーキテクチャを設計、レビュー、実装するときは [aw
 - ルールの形式は [rules/_template.md](rules/_template.md) に合わせる。テーマごとに節を作り、その中を強度で分ける。
 - 言語やフレームワークに依存しない内容にする。特定のツールは推奨か例として示す。
 - 変わりやすい一覧は `rules/` ではなく [reference/](reference/) に置く。
-- 変更したら [CHANGELOG.md](CHANGELOG.md) に 1 行追記する。
+- 変更の経緯は PR に書く。変更は PR の一覧とコミットの履歴で追う。
 - 見積の種別を変えたら、[reference/estimate-baseline.md](reference/estimate-baseline.md)、Notion のタスク種別の選択肢、`scripts/notion.mjs` の `TASK_TYPE` を同じ日に直す。
 - Notion のトークンの区分か、区分ごとにつなぐデータベースを変えたら、[reference/notion-workspace.md](reference/notion-workspace.md)、`scripts/notion-access.mjs` の `ROLE_DATABASES`、Notion の接続を同じ日に直す。
 - このリポジトリは `main` だけで運用する。
-- このリポジトリの改訂では Notion のタスクを作らず、PR のタイトルと本文のタスク ID を省く。ルール集の改訂は案件の作業ではなく、変更は CHANGELOG で追える。
+- このリポジトリの改訂では Notion のタスクを作らず、PR のタイトルと本文のタスク ID を省く。ルール集の改訂は案件の作業ではなく、変更は PR とコミットの履歴で追える。
