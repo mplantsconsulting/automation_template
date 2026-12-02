@@ -3,10 +3,12 @@
 
 // 区分ごとにつなぐデータベース。キーは notion.mjs の DB のキー。
 // reference/notion-workspace.md の「API のインテグレーション」と同じ日に直す。
+// 今はどの区分も同じ範囲。区分を分けておくのは、辞めた人の区分のトークンだけを作り直すため。
+const TOOL_DATABASES = ["project", "task", "repo", "issue", "client", "member"];
 export const ROLE_DATABASES = {
-  leader: ["project", "task", "repo", "issue", "client", "member"],
-  staff: ["project", "task", "repo", "issue", "client", "member"],
-  intern: ["project", "task", "repo", "issue"],
+  leader: TOOL_DATABASES,
+  staff: TOOL_DATABASES,
+  intern: TOOL_DATABASES,
 };
 
 export const normalizeId = (id) => String(id).replace(/-/g, "");

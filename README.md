@@ -18,13 +18,7 @@
 | Node.js 20 以上 | `node --version` |
 | [GitHub CLI](https://cli.github.com/)（`mplantsconsulting` の組織に入っていること） | `gh auth status` |
 
-Notion のトークンは区分ごとに分けています。自分の区分のトークンを小宮から受け取ってください。届くデータベースは [reference/notion-workspace.md](reference/notion-workspace.md) にあります。
-
-| 区分 | `--role` | 使えないコマンド |
-| --- | --- | --- |
-| リーダー | `leader` | なし |
-| 社員 | `staff` | なし |
-| インターン | `intern` | `/start` |
+Notion のトークンは区分（リーダー `leader`、社員 `staff`、インターン `intern`）ごとに分けています。自分の区分のトークンを小宮から受け取ってください。どの区分でも、すべてのコマンドを使えます。
 
 トークンをコピーしてから、次を実行します。トークンは人に渡さず、チャットやログに貼らないでください。
 

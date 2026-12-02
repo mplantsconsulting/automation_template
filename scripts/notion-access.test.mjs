@@ -68,7 +68,8 @@ test("決めたデータベースに届いていなければ、missing に出る
   assert.deepEqual(missing, ["dbmember"]);
 });
 
-test("インターン用には、クライアントとメンバーを含めない", () => {
-  assert.equal(ROLE_DATABASES.intern.includes("client"), false);
-  assert.equal(ROLE_DATABASES.intern.includes("member"), false);
+test("どの区分も、/start が使うクライアントとメンバーにつなぐ", () => {
+  for (const databases of Object.values(ROLE_DATABASES)) {
+    assert.ok(databases.includes("client") && databases.includes("member"));
+  }
 });
