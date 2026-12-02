@@ -22,10 +22,10 @@ AI が行う手順の詳しい中身は、各コマンドのファイル（`.cla
 3. 入力を受け取ったら、「全体の流れ」の順に 1 ステップずつ進める。
    各ステップの終わりに結果を示し、次へ進んでよいか確認する。ただし手順 2 と 3 は、利用者と 4 往復して進める。
    1 往復で扱うテーマは 1 つにし、質問はその往復の中で 1 回にまとめる。手順 2 から 3 へは、往復 2 の承認をもって進み、別に確認しない。
-   要件定義が貼り付けで渡されたら、内容を一時ファイルに保存してから `/notion-project` に渡す。
+   要件定義が貼り付けで渡されたら、内容を一時ファイルに保存してから `/start` に渡す。
 4. Notion と GitHub へ書き込む前に、必ず内容を見せて承認を得る。承認なしで作らない。
 5. 途中で不明な点が出たら、推測で埋めずに聞く。ただし聞くのは 1 回にまとめる。
-6. `/notion-project` のようなコマンドが使えない環境（Codex など）では、
+6. `/start` のようなコマンドが使えない環境（Codex など）では、
    `.claude/commands/` の同じ名前のファイルを開き、その手順どおりに `node scripts/notion.mjs ...` を実行する。
 7. 実装に入る前に [rules/general.md](rules/general.md) と [rules/git.md](rules/git.md) を読む。
    実装中は [rules/source.md](rules/source.md) と [rules/testing.md](rules/testing.md) に従う。
@@ -37,24 +37,24 @@ AI が行う手順の詳しい中身は、各コマンドのファイル（`.cla
 
 ```text
 案件資料 (Markdown)                              … 1. 案件資料を書く
-   ↓  /notion-project
+   ↓  /start
 🚀 プロジェクト  PJ-000                           … 2. プロジェクトを作る
                  削減時間を見積もる（完了後に先方の回答で置き換え）
    └ 親タスク    1. 機能のまとまり                … 3. 親タスクの目的と見積
                     目的（範囲 = 何を、いくつ）を書いて確認
                     目的だけを見て見積もる
                     予想開発時間 = 親の見積の合計
-   ↓  /repo-setup
+   ↓  /repo
 🗂 リポジトリ    プロジェクトへ紐付け              … 4. リポジトリを作る
-   ↓  /notion-tasks
+   ↓  /split
 ✅ 子タスク      1-1. 具体的な作業  見積は入れない … 5. 子タスクを作る
-        ↓  /task-pr
+        ↓  /pr
       作業ブランチ → 実装 → PR → タスクへ紐付け   … 6. 実装して PR を出す
         ↓
       レビュー → dev へマージ                     … 7. レビューとマージ
-        ↓  /task-close
+        ↓  /done
       完了にして実績工数を入れる
-   ↓  /project-close（最後のタスクを閉じたら）
+   ↓  /finish（最後のタスクを閉じたら）
 🚀 プロジェクトを完了にし、削減時間を先方の回答で置き換える
 ```
 
@@ -116,10 +116,10 @@ node scripts/notion.mjs access-check --role staff     # 区分は leader / staff
 ### コマンド
 
 ```text
-/notion-project docs/requirements.md
+/start docs/requirements.md
 ```
 
-手順は [notion-project](.claude/commands/notion-project.md) にあります。このコマンドは手順 3 まで続けて進めます。
+手順は [start](.claude/commands/start.md) にあります。このコマンドは手順 3 まで続けて進めます。
 
 ## 3. 親タスクの目的と見積
 
@@ -134,7 +134,7 @@ node scripts/notion.mjs access-check --role staff     # 区分は leader / staff
 
 ### コマンド
 
-手順 2 の `/notion-project` が続けて行います。
+手順 2 の `/start` が続けて行います。
 
 ## 4. リポジトリを作る
 
@@ -151,10 +151,10 @@ AI は GitHub にリポジトリを作って `dev` を既定のブランチに�
 ### コマンド
 
 ```text
-/repo-setup PJ-000 <リポジトリ名>
+/repo PJ-000 <リポジトリ名>
 ```
 
-手順は [repo-setup](.claude/commands/repo-setup.md) にあります。
+手順は [repo](.claude/commands/repo.md) にあります。
 
 ## 5. 子タスクを作る
 
@@ -168,10 +168,10 @@ AI は GitHub にリポジトリを作って `dev` を既定のブランチに�
 ### コマンド
 
 ```text
-/notion-tasks PJ-000
+/split PJ-000
 ```
 
-手順は [notion-tasks](.claude/commands/notion-tasks.md) にあります。
+手順は [split](.claude/commands/split.md) にあります。
 
 ## 6. 実装して PR を出す
 
@@ -185,10 +185,10 @@ AI は GitHub にリポジトリを作って `dev` を既定のブランチに�
 ### コマンド
 
 ```text
-/task-pr TSK-000
+/pr TSK-000
 ```
 
-手順は [task-pr](.claude/commands/task-pr.md) にあります。
+手順は [pr](.claude/commands/pr.md) にあります。
 
 ## 7. レビューとマージ
 
@@ -203,11 +203,11 @@ AI は GitHub にリポジトリを作って `dev` を既定のブランチに�
 ### コマンド
 
 ```text
-/task-close TSK-000      # PR がマージされたタスクを閉じる。親の現在地も直す
-/project-close PJ-000    # すべてのタスクが閉じたら、プロジェクトを完了にする
+/done TSK-000      # PR がマージされたタスクを閉じる。親の現在地も直す
+/finish PJ-000    # すべてのタスクが閉じたら、プロジェクトを完了にする
 ```
 
-手順は [task-close](.claude/commands/task-close.md) と [project-close](.claude/commands/project-close.md) にあります。
+手順は [done](.claude/commands/done.md) と [finish](.claude/commands/finish.md) にあります。
 
 ## つまずきやすいところ
 
@@ -231,7 +231,7 @@ AI は GitHub にリポジトリを作って `dev` を既定のブランチに�
 | `--actual で実績工数を必ず入れる` と出る | タスクを閉じるときは実績工数が必須。既に値があっても `--actual <時間>` を付けて入れ直す |
 | `実績工数が空の子タスクがある` と出る | 子のある親は、すべての子に実績が入るまで完了にできない。先に子へ実績を入れる |
 | 完了した親に「📝実績工数未入力」が出る | アラートが親と子を区別しないため。子のある親では無視する。子のない親なら `--actual` で実績を入れる |
-| `プロジェクトを完了にできない` と出る | 完了していないタスクか、実績の空いたタスクが残っている。出てきたタスクを `/task-close` で閉じる |
+| `プロジェクトを完了にできない` と出る | 完了していないタスクか、実績の空いたタスクが残っている。出てきたタスクを `/done` で閉じる |
 
 ### GitHub と CI
 

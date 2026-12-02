@@ -76,7 +76,7 @@ allowed-tools: Read, Glob, Write, Bash(node scripts/notion.mjs:*), Bash(gh repo 
 
 ### 5. 報告する
 
-11. リポジトリの URL、手元の場所、Notion の行を報告する。`CLAUDE.md` と `README.md` の「(記入)」が残っていることを伝え、次は `../$2` へ移って `/notion-tasks $1` を実行できることを伝える。以降の作業は案件のリポジトリで行い、automation_template に案件のコードを置かない。
+11. リポジトリの URL、手元の場所、Notion の行を報告する。`CLAUDE.md` と `README.md` の「(記入)」が残っていることを伝え、次は `../$2` へ移って `/split $1` を実行できることを伝える。以降の作業は案件のリポジトリで行い、automation_template に案件のコードを置かない。
 
 ## 注意
 
