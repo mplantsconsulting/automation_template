@@ -1,98 +1,97 @@
 # automation_template
 
-プロジェクト横断で使うコーディングルール集です。
-言語やフレームワークに依存しない共通ルールを中心に Markdown で管理します。
-特定の技術は推奨候補に留め、言語固有の書式や Lint 設定は各プロジェクト側で定義してください。
+案件を同じ進め方で回すための、Claude Code のコマンドと社内ルールです。
+中心は次の 2 つです。
 
-例外は、社内全体で共通に使うツールです。Notion のように使い方を揃える必要があるものは、ツール名のルールを置きます。
+| コマンド | できること |
+| --- | --- |
+| `/start` | 案件資料から、Notion のプロジェクト、削減時間、親タスクと見積を、AI と 4 往復して作る |
+| `/inspect` | PR を社内ルールに沿って漏れなくレビューし、見た範囲を表で示す |
 
-初めての方は、AI に「start.md を読んで」とだけ伝えてください。
-案件の資料 1 枚から、Notion のプロジェクトとタスクを作り、最初の PR を出すまで案内します。
-手順と必要な準備は [start.md](start.md) にまとめてあります。
+問い合わせは小宮まで。
+
+## 準備
+
+| 要るもの | 確かめ方 |
+| --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/overview) | `claude --version` |
+| Node.js 20 以上 | `node --version` |
+| [GitHub CLI](https://cli.github.com/)（`mplantsconsulting` の組織に入っていること） | `gh auth status` |
+
+Notion のトークンを小宮から受け取り、コピーしてから次を実行します。トークンは人に渡さず、チャットやログに貼らないでください。
+
+```bash
+git clone https://github.com/mplantsconsulting/automation_template.git
+cd automation_template
+printf 'NOTION_TOKEN=%s\n' "$(pbpaste)" > ~/.notion.env && chmod 600 ~/.notion.env
+echo 'export NOTION_ENV_FILE=~/.notion.env' >> ~/.zshrc && source ~/.zshrc
+node scripts/notion.mjs access-check   # 止まらなければ準備完了
+```
 
 ## 使い方
 
-### 新規プロジェクトで使う
+初めての案件は、このリポジトリで Claude Code を起動し、「start.md を読んで」とだけ伝えてください。ルートの [start.md](start.md) に沿って、AI が資料の受け取りから最初の PR まで案内します。AI は Notion と GitHub へ書き込む前に、必ず内容を見せて承認を求めます。
 
-1. このリポジトリで `/repo-setup <PJ-000> <リポジトリ名>` を実行する。リポジトリを作り、共通ルールとテンプレートを写し、Notion のプロジェクトへ紐付ける。手順は [repo-setup](.claude/commands/repo-setup.md) にある。
-2. 写した `CLAUDE.md` と `README.md` の「(記入)」を埋め、言語固有ルールがあれば追記する。
+### `/start <案件資料のパス>`
 
-### 既存プロジェクトで使う
-
-1. [rules/](rules/) を丸ごと、または必要なカテゴリだけコピーする。
-2. プロジェクト側の `CLAUDE.md` から `rules/` を参照する(書き方は [templates/CLAUDE_template.md](templates/CLAUDE_template.md) を参照)。
-
-## ルール一覧
-
-ルールのファイルと読む場面の一覧は [rules/README.md](rules/README.md) にあります。
-
-## 参照資料
-
-判断のルールではなく、現状を写した一覧です。実物が変わったら同じ日に直します。
-
-| ファイル | 内容 |
-| --- | --- |
-| [reference/notion-workspace.md](reference/notion-workspace.md) | Notion のデータベース、列、選択肢、API のトークンの区分、既知の癖 |
-| [reference/estimate-baseline.md](reference/estimate-baseline.md) | 見積の種別、数える単位、基準の値、改訂の記録 |
-
-## テンプレート一覧
-
-| ファイル | 用途 |
-| --- | --- |
-| [templates/PULL_REQUEST_TEMPLATE.md](templates/PULL_REQUEST_TEMPLATE.md) | `.github/` に置く PR テンプレート |
-| [templates/ISSUE_TEMPLATE/](templates/ISSUE_TEMPLATE/) | `.github/ISSUE_TEMPLATE/` に置く Issue テンプレート |
-| [templates/README_template.md](templates/README_template.md) | プロジェクト README の雛形 |
-| [templates/CLAUDE_template.md](templates/CLAUDE_template.md) | プロジェクト CLAUDE.md の雛形 |
-
-## コマンド
-
-案件資料からプロジェクト、タスク、PR までを順に作ります。
-使い方と準備は [start.md](start.md) にあります。
-
-| コマンド | 入力 | 作るもの |
+| 往復 | あなたがすること | Notion への書き込み |
 | --- | --- | --- |
-| `/notion-project <資料のパス>` | 要件定義や提案資料の Markdown | 利用者と 4 往復して、Notion のプロジェクト 1 件、削減時間、親タスクと見積 |
-| `/repo-setup <PJ-000> <リポジトリ名>` | プロジェクト | GitHub のリポジトリ、写した共通ルール、Notion への紐付け |
-| `/notion-tasks <PJ-000>` | 親タスクのあるプロジェクト | 子タスク |
-| `/task-pr <TSK-000>` | タスク | 作業ブランチ、実装、PR、タスクへの紐付け |
-| `/task-close <TSK-000>` | PR がマージされたタスク | 実績工数を入れた完了、親の現在地とステータス |
-| `/project-close <PJ-000>` | すべてのタスクが閉じたプロジェクト | 完了、見積と実績の差のまとめ、先方の回答での削減時間 |
-| `/rule-review [PR 番号]` | PR、または今のブランチの差分 | ルールに沿った指摘と、見た範囲の表 |
+| 1. 要件の理解 | AI のまとめを直し、足りない数（月の回数、1 回の時間など）に答える | なし |
+| 2. プロジェクトと削減時間 | 項目と削減時間の内訳を承認する | プロジェクト、削減時間 |
+| 3. 親タスクと目的 | 親の分け方と、範囲（何を、いくつ）を決める | なし |
+| 4. 見積 | 親ごとの見積を承認する | 親タスク、見積 |
 
-## ルールの改訂
+案件資料には、規模とスコープ外を数で書いてください。空だと見積が少なく出ます。先方には「85% の値」を伝えます。決まりは [rules/estimate.md](rules/estimate.md) にあります。
 
-- このリポジトリは `main` だけで運用する。ルール本体の `dev` 運用は適用しない。
-- ルールの追加・変更・削除はすべて Pull Request で行う。
-- 変更内容は [CHANGELOG.md](CHANGELOG.md) に記録する。
-- 新しいルールは [rules/_template.md](rules/_template.md) をコピーして書き始める。
-- 年に 1 回、全ルールを見直し、使われていないルールは削除する。
+### `/inspect [PR 番号]`
+
+読むだけで、コードもコメントも書き換えません。変えたファイルごとに当てるルールを選び、正しさ、エラーと境界、セキュリティ、テスト、重複とずれ、消えたもの、読みやすさを必ず見ます。指摘には重さ（必須、提案、もともと）と根拠のルールが付き、最後に見た範囲の表が付きます。直すときは「解決して」と頼んでください。決まりは [rules/review.md](rules/review.md) にあります。
+
+### そのほかのコマンド
+
+| コマンド | 使う場面 | 実行する場所 |
+| --- | --- | --- |
+| `/pr <TSK-000>` | タスクを実装して PR を出す。AI はマージしない | 案件のリポジトリ |
+| `/done <TSK-000>` | マージしたタスクを閉じる。実績工数（待ち時間を除く）を聞かれる | 案件のリポジトリ |
+| `/split <PJ-000>` | 親タスクを、PR 1 本ずつの子タスクに分ける | 案件のリポジトリ |
+| `/repo <PJ-000> <名前>` | 案件のリポジトリを作り、ルールとコマンドを写す | automation_template |
+| `/finish <PJ-000>` | プロジェクトを完了にし、削減時間を先方の回答で置き換える | 案件のリポジトリ |
+
+各コマンドの手順は [.claude/commands/](.claude/commands/) にあります。Codex など `/` が使えない AI には、同じ名前のファイルを開いて進めるよう頼んでください。
+
+`/repo` を使わずに作ったリポジトリでは、`rules/`、`reference/`、`.claude/commands/`、`scripts/` の `*.mjs` を写してください。
+
+つまずいたときは、[start.md](start.md) の「つまずきやすいところ」を見てください。
+
+## ルールと参照資料
+
+| 置き場所 | 中身 |
+| --- | --- |
+| [rules/README.md](rules/README.md) | ルールの一覧と読む場面 |
+| [aws/](aws/) | AWS の設計手順と統制。入口は [aws/AGENTS.md](aws/AGENTS.md) |
+| [reference/](reference/) | Notion の構成、見積の基準 |
+| [templates/](templates/) | PR と Issue のテンプレート、README と CLAUDE.md の雛形 |
+
+## このリポジトリを直すとき
+
+`main` だけで運用し、変更はすべて PR で行います。年に 1 回すべてのルールを見直し、使われていないものは消します。決まりは [CLAUDE.md](CLAUDE.md) の「このリポジトリ自体を直すとき」にあります。
+
+## テスト
+
+```bash
+node --test scripts/   # Node.js 20 以上。依存もトークンも要らない
+```
 
 ## ディレクトリ構成
 
 ```text
 automation_template/
-├── README.md          # このファイル
-├── start.md           # 案件資料から最初の PR までの手順。AI への指示の正
-├── CLAUDE.md          # Claude Code が読む短い案内
-├── AGENTS.md          # Codex など他のツールが読む短い案内。CLAUDE.md と同内容
-├── CHANGELOG.md       # ルール改訂履歴
-├── aws/               # AWS の設計手順、統制、自動検証、テンプレート
-├── rules/             # カテゴリごとのルール本体。README.md がルール一覧の正
-├── reference/         # 現状を写した一覧。変わったら直す
+├── start.md           # 案件資料から最初の PR までの手順
+├── CLAUDE.md          # AI への案内。AGENTS.md も同じ内容
+├── rules/             # ルール本体
+├── aws/               # AWS の設計手順と統制
+├── reference/         # 現状を写した一覧
 ├── templates/         # コピーして使うファイル
-├── .claude/commands/  # プロジェクト、リポジトリ、タスク、PR を作り、レビューし、閉じるコマンド
-└── scripts/
-    ├── notion.mjs            # Notion を読み書きする CLI
-    ├── notion-body.mjs       # 本文と Markdown の変換、節の範囲。API を呼ばない
-    ├── notion-access.mjs     # トークンの区分と、届く範囲の比べ方。API を呼ばない
-    ├── notion-retry.mjs      # 混んでいて断られたときのやり直し。API を呼ばない
-    └── *.test.mjs            # 上の 3 つのテスト
-```
-
-## テスト
-
-Node.js 20 以上で、依存を入れずに実行できます。Notion のトークンは要りません。
-
-```bash
-node --test scripts/
+├── .claude/commands/  # コマンド
+└── scripts/           # Notion を読み書きする CLI とテスト
 ```

@@ -45,6 +45,6 @@ PR `$1` をレビューする。観点の選び方、指摘の書き方、見た
 
 ## 注意
 
-- このコマンドの名前は、Claude Code に最初からある `/review` と重ならないよう `/rule-review` にしている。
+- このコマンドの名前は、Claude Code に最初からある `/review`（`/code-review` の別名）や `/checkup`（`/doctor` の別名）と重ならないよう `/inspect` にしている。
 - `git fetch` で作った `review-<番号>` のブランチは、レビューが終わったら `git branch -D review-<番号>` で消してよい。
 - 正しさの観点で、コードのバグを深く探したいときは、Claude Code の `/code-review` を併用してよい。その結果も、この手順の重さと見た範囲の表に入れ直して示す。
