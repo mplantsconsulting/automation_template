@@ -21,6 +21,7 @@ AI（Claude Code）のコマンドで、案件資料から Notion のプロジ�
 - [困ったとき](#困ったとき)
 - [ルールと参照資料](#ルールと参照資料)
 - [このリポジトリを直すとき](#このリポジトリを直すとき)
+- [テスト](#テスト)
 
 ## 準備
 
@@ -30,7 +31,7 @@ AI（Claude Code）のコマンドで、案件資料から Notion のプロジ�
 
 | もの | 用途 | 確かめ方 |
 | --- | --- | --- |
-| [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) | コマンドを動かす | `claude --version` |
+| [Claude Code](https://code.claude.com/docs/en/overview) | コマンドを動かす | `claude --version` |
 | Node.js 20 以上 | Notion を読み書きするスクリプト | `node --version` |
 | Git | リポジトリの操作 | `git --version` |
 | [GitHub CLI](https://cli.github.com/)（`gh`） | PR の作成とレビュー。`mplantsconsulting` の組織に入っていること | `gh auth status` |
@@ -47,11 +48,13 @@ cd automation_template
 
 トークンは、使う人の区分ごとに分けています。自分の区分のトークンを、小宮から受け取ってください。
 
-| 区分 | `--role` | 届くデータベース | 使えないコマンド |
-| --- | --- | --- | --- |
-| リーダー | `leader` | プロジェクト、タスク、リポジトリ、Issue/PR、クライアント、メンバー | なし |
-| 社員 | `staff` | リーダーと同じ | なし |
-| インターン | `intern` | プロジェクト、タスク、リポジトリ、Issue/PR | `/start`。担当者の設定もできない |
+| 区分 | `--role` | 使えないコマンド |
+| --- | --- | --- |
+| リーダー | `leader` | なし |
+| 社員 | `staff` | なし |
+| インターン | `intern` | `/start`。担当者の設定もできない |
+
+区分ごとに届くデータベースは、[reference/notion-workspace.md](reference/notion-workspace.md) の「API のインテグレーション」にあります。
 
 トークンは、ほかの人に渡したり、チャット、ログ、CI に貼ったりしないでください。区分の全員で同じトークンを使っているため、1 人から漏れると、作り直して全員に配り直すことになります。
 
@@ -71,7 +74,7 @@ node scripts/notion.mjs access-check --role <自分の区分>
 
 ## 最初の 1 件を進める
 
-Claude Code をこのリポジトリで起動し、次の 1 文だけを伝えてください。
+Claude Code をこのリポジトリで起動し、次の 1 文だけを伝えてください。読ませるのは、リポジトリの一番上にある [start.md](start.md) です。`/start` のコマンドのファイル（`.claude/commands/start.md`）とは別のものです。
 
 ```text
 start.md を読んで
@@ -231,10 +234,9 @@ Claude Code 以外の AI（Codex など）では、`/` のコマンドが使え�
 | 症状 | 対処 |
 | --- | --- |
 | `NOTION_TOKEN が未設定` と出る | [準備](#準備)の手順 3 をやり直す。新しいターミナルで `echo $NOTION_ENV_FILE` が空なら、`source ~/.zshrc` を実行する |
-| `404` と出て止まる | 自分の区分のトークンが届かないデータベースを使っている。インターン用では、クライアントとメンバーは使えない |
-| `429` と出て待つ | 同時に使う人が多く、回数の上限に当たった。数回まで自動でやり直すので、そのまま待つ |
-| `CI では実行しない` と出る | Notion のスクリプトは手元でだけ動かす |
-| 見積や実績の入れ方で止まる | [start.md](start.md) の「つまずきやすいところ」を見る |
+| `access-check` が止まる | 出てきた内容を小宮に伝える |
+
+Notion、見積と実績、GitHub でつまずいたときは、ルートの [start.md](start.md) の「つまずきやすいところ」を見てください。
 
 ## ルールと参照資料
 
@@ -256,7 +258,9 @@ Claude Code 以外の AI（Codex など）では、`/` のコマンドが使え�
 - 年に 1 回、全ルールを見直し、使われていないルールは削除します。
 - そのほかの決まりは、[CLAUDE.md](CLAUDE.md) の「このリポジトリ自体を直すとき」にあります。
 
-テストは Node.js 20 以上で、依存を入れずに実行できます。Notion のトークンは要りません。
+## テスト
+
+Node.js 20 以上で、依存を入れずに実行できます。Notion のトークンは要りません。
 
 ```bash
 node --test scripts/

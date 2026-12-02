@@ -27,6 +27,7 @@ AI が行う手順の詳しい中身は、各コマンドのファイル（`.cla
 5. 途中で不明な点が出たら、推測で埋めずに聞く。ただし聞くのは 1 回にまとめる。
 6. `/start` のようなコマンドが使えない環境（Codex など）では、
    `.claude/commands/` の同じ名前のファイルを開き、その手順どおりに `node scripts/notion.mjs ...` を実行する。
+   `/start` の手順は `.claude/commands/start.md` にある。このファイル（ルートの start.md）とは別のものとして扱う。
 7. 実装に入る前に [rules/general.md](rules/general.md) と [rules/git.md](rules/git.md) を読む。
    実装中は [rules/source.md](rules/source.md) と [rules/testing.md](rules/testing.md) に従う。
 8. 作業する場所は手順によって変わる。手順 4 までは automation_template の中で実行し、
