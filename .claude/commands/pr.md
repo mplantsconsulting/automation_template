@@ -13,10 +13,11 @@ allowed-tools: Read, Glob, Grep, Edit, Write, Bash, Bash(node scripts/notion.mjs
 1. `node scripts/notion.mjs task-get $1` でタスクを取得する。タスク名、説明、親タスク、対象リポジトリを確認する。
 2. 対象リポジトリが今いるリポジトリと違う場合は、その場で止めて利用者に伝える。
 3. `dev` の最新から作業ブランチを切る。名前は `type/短い説明` とし、`type` はコミットと同じ語彙から選ぶ。`dev` がないリポジトリでは `main` から切る。
-4. タスクのステータスを進行中にする。
+4. タスクのステータスを進行中にし、担当者を確かめる。手順 1 の `assignees` が空なら、自分（`me`）を担当者にする。ほかの人が担当者なら、着手してよいかを利用者に聞き、担当者を入れ替えるかも確かめる。
 
    ```bash
    node scripts/notion.mjs task-status $1 --status 進行中
+   node scripts/notion.mjs task-assign $1 --assignee me      # 担当者が空のとき
    ```
 
 5. 実装する。次を守る。

@@ -42,12 +42,12 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node scripts/notion.mjs:*)
    | 工数区分 | `--kind` | 開発 / PM |
    | タスク種別 | `--type` | 任意。[reference/estimate-baseline.md](../../reference/estimate-baseline.md) の種別から 1 つ選ぶ。修正系の付け方は [rules/estimate.md](../../rules/estimate.md) の「種別の振り分け」に従う。迷う場合は省く |
    | 優先度 | `--priority` | 高 / 中 / 低 |
-   | 担当者 | `--assignee` | 未定なら省く |
+   | 担当者 | `--assignee` | `me`（AI を操作している人）。ほかの人にするのは、利用者が指定したときだけ |
    | 期日 | `--due` | プロジェクトの予定終了日を超えない |
 
    ```bash
    node scripts/notion.mjs task-create --project $1 --parent TSK-000 \
-     --name "1-1. 保管先の接続実装" --kind 開発 --type "バック（外部連携）" --priority 高
+     --name "1-1. 保管先の接続実装" --kind 開発 --type "バック（外部連携）" --priority 高 --assignee me
    ```
 
 6. 登録前に、親ごとにまとめた一覧を表で示す。列は タスク名、工数区分、タスク種別、優先度、担当者、期日 とし、親ごとに親の見積工数を添える。

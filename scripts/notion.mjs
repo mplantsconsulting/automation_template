@@ -6,10 +6,12 @@
 // トークンは区分（リーダー用、社員用、インターン用）ごとに配る。届く範囲は access-check で確かめる。
 // 管理者のトークンは給与を含むページへ到達できることがあるため、CI では実行しない。
 
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { compareAccess, normalizeId, ROLE_DATABASES } from "./notion-access.mjs";
 import { bodyBlocks, findSection, headingLevel, plain, richText, richToMarkdown } from "./notion-body.mjs";
+import { ME, matchNames, resolveMe } from "./notion-names.mjs";
 import { isRetryable, MAX_ATTEMPTS, retryDelayMs } from "./notion-retry.mjs";
 
 const API = "https://api.notion.com/v1";
@@ -202,17 +204,40 @@ async function findByTitle(kind, name) {
   );
 }
 
-async function relationIds(kind, names) {
+// AI を操作している人の名前。担当者に「me」と書いたときに使う（rules/notion.md の「タスク」）。
+function gitUserName() {
+  try {
+    return execSync("git config user.name", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    return "";
+  }
+}
+
+function memberName(name) {
+  const resolved = resolveMe(name, { envName: process.env.NOTION_ME, gitName: name === ME ? gitUserName() : "" });
+  if (!resolved) fail("「me」の名前が分からない。git config user.name を Notion の氏名に合わせるか、NOTION_ME に氏名を入れる。");
+  return resolved;
+}
+
+// 名前からリレーションを作り、紐付く先の名前も返す。承認の前に、どのページに紐付くかを名前で見せるため。
+async function resolveRelation(kind, names) {
   const list = (names || "")
     .split(",")
     .map((s) => s.trim())
-    .filter(Boolean);
-  const ids = [];
+    .filter(Boolean)
+    .map((name) => (kind === "member" ? memberName(name) : name));
+  const relation = [];
+  const titles = [];
   for (const name of list) {
     const page = await findByTitle(kind, name);
-    ids.push({ id: page.id });
+    relation.push({ id: page.id });
+    titles.push(titleOf(page, kind));
   }
-  return ids;
+  return { relation, titles };
+}
+
+async function relationIds(kind, names) {
+  return (await resolveRelation(kind, names)).relation;
 }
 
 function requireChoice(label, value, allowed) {
@@ -572,9 +597,16 @@ async function projectCreate(args) {
     );
   }
 
+  // 紐付く先を名前でも返し、--dry-run で利用者が確かめられるようにする。
+  const linked = {};
+  const link = async (label, kind, names) => {
+    const { relation, titles } = await resolveRelation(kind, names);
+    linked[label] = titles;
+    return { relation };
+  };
   const properties = {
     [TITLE.project]: { title: [{ text: { content: args.name } }] },
-    クライアント: { relation: await relationIds("client", args.client) },
+    クライアント: await link("クライアント", "client", args.client),
     開始日: { date: { start: args.start || today() } },
   };
   // 指定がなければ送らず、Notion 側の既定値に任せる。
@@ -582,21 +614,21 @@ async function projectCreate(args) {
   if (args.due) properties.予定終了日 = { date: { start: args.due } };
   if (args.priority) properties.優先度 = { select: { name: requireChoice("--priority", args.priority, PRIORITY) } };
   if (args.kind) properties["ショット/ランニング"] = { select: { name: args.kind } };
-  if (args.pm) properties.PM = { relation: await relationIds("member", args.pm) };
-  if (args.dev) properties.開発担当 = { relation: await relationIds("member", args.dev) };
-  if (args.reviewer) properties.レビュワー = { relation: await relationIds("member", args.reviewer) };
-  if (args.repo) properties.リポジトリ = { relation: await relationIds("repo", args.repo) };
+  if (args.pm) properties.PM = await link("PM", "member", args.pm);
+  if (args.dev) properties.開発担当 = await link("開発担当", "member", args.dev);
+  if (args.reviewer) properties.レビュワー = await link("レビュワー", "member", args.reviewer);
+  if (args.repo) properties.リポジトリ = await link("リポジトリ", "repo", args.repo);
   if (args.note) properties.備考 = { rich_text: [{ text: { content: String(args.note).slice(0, 2000) } }] };
 
   const body = args.md && fs.existsSync(args.md) ? fs.readFileSync(args.md, "utf8") : args.body;
 
   if (args["dry-run"]) {
-    output({ dryRun: true, database: "プロジェクト", properties, bodyLines: body ? bodyBlocks(body).length : 0 });
+    output({ dryRun: true, database: "プロジェクト", linked, properties, bodyLines: body ? bodyBlocks(body).length : 0 });
     return;
   }
 
   const { page, repaired } = await createVerified(DB.project, properties, body ? bodyBlocks(body) : undefined);
-  output({ ...summarize(page, "project"), ...(repaired.length ? { repaired } : {}) });
+  output({ ...summarize(page, "project"), linked, ...(repaired.length ? { repaired } : {}) });
 }
 
 async function projectGet(args) {
@@ -694,14 +726,19 @@ async function taskCreate(args) {
   if (args.priority) properties.優先度 = { select: { name: requireChoice("--priority", args.priority, PRIORITY) } };
   if (args.due) properties.期日 = { date: { start: args.due } };
   if (args.start) properties.開始日 = { date: { start: args.start } };
-  if (args.assignee) properties.担当者 = { relation: await relationIds("member", args.assignee) };
+  let assignees = [];
+  if (args.assignee) {
+    const { relation, titles } = await resolveRelation("member", args.assignee);
+    properties.担当者 = { relation };
+    assignees = titles;
+  }
   if (args.parent) {
     const parent = await resolvePage("task", args.parent);
     properties.親アイテム = { relation: [{ id: parent.id }] };
   }
 
   if (args["dry-run"]) {
-    output({ dryRun: true, database: "タスク", project: summarize(project, "project"), properties });
+    output({ dryRun: true, database: "タスク", project: summarize(project, "project"), assignees, properties });
     return;
   }
 
@@ -735,6 +772,11 @@ async function taskGet(args) {
   const parent = parentRel.length
     ? summarize(await notion(`/pages/${parentRel[0].id}`), "task")
     : null;
+  // 着手するときに、担当者が自分かを確かめるため返す（/pr）。
+  const assignees = [];
+  for (const rel of page.properties?.担当者?.relation || []) {
+    assignees.push(titleOf(await notion(`/pages/${rel.id}`), "member"));
+  }
   // 親を閉じるときに、子の状態と実績を確かめるため返す。
   const children = [];
   for (const rel of page.properties?.サブアイテム?.relation || []) {
@@ -761,6 +803,7 @@ async function taskGet(args) {
     children,
     prUrls,
     status: page.properties?.ステータス?.status?.name || null,
+    assignees,
     kind: page.properties?.工数区分?.select?.name || null,
     type: page.properties?.タスク種別?.select?.name || null,
     priority: page.properties?.優先度?.select?.name || null,
@@ -803,6 +846,19 @@ async function taskStatus(args) {
   }
   const updated = await notion(`/pages/${page.id}`, "PATCH", { properties });
   output({ ...summarize(updated, "task"), status });
+}
+
+// 担当者を入れ替える。AI が着手するタスクは、操作している人（me）を担当者にする（rules/notion.md の「タスク」）。
+async function taskAssign(args) {
+  if (!args.assignee || args.assignee === true) fail("--assignee は必須。氏名か me（AI を操作している人）。");
+  const page = await resolvePage("task", args._[0]);
+  const { relation, titles } = await resolveRelation("member", args.assignee);
+  if (args["dry-run"]) {
+    output({ dryRun: true, task: summarize(page, "task"), assignees: titles });
+    return;
+  }
+  await notion(`/pages/${page.id}`, "PATCH", { properties: { 担当者: { relation } } });
+  output({ ...summarize(page, "task"), assignees: titles });
 }
 
 async function taskLinkPr(args) {
@@ -948,29 +1004,38 @@ async function accessCheck(args) {
   }
 }
 
-async function members() {
+// --query があれば、表記の揺れをそろえて照らし合わせ、一致と候補に分けて返す（/start の往復 1）。
+function outputMatches(rows, query) {
+  if (!query || query === true) {
+    output(rows);
+    return;
+  }
+  const { exact, candidates } = matchNames(rows.map((r) => r.name), query);
+  const pick = (names) => rows.filter((r) => names.includes(r.name));
+  output({ query, exact: pick(exact), candidates: pick(candidates) });
+}
+
+async function members(args) {
   const pages = await queryAll(DB.member, {
     property: "在籍状況",
     select: { equals: "在籍" },
   });
-  output(
-    pages.map((p) => ({
-      name: titleOf(p, "member"),
-      role: p.properties?.役職?.select?.name || null,
-    })),
-  );
+  const rows = pages.map((p) => ({
+    name: titleOf(p, "member"),
+    role: p.properties?.役職?.select?.name || null,
+  }));
+  outputMatches(rows, args.query === ME ? memberName(ME) : args.query);
 }
 
-async function clients() {
+async function clients(args) {
   const pages = await queryAll(DB.client);
-  output(
-    pages
-      .map((p) => ({
-        name: titleOf(p, "client"),
-        status: p.properties?.ステータス?.select?.name || null,
-      }))
-      .filter((c) => c.name),
-  );
+  const rows = pages
+    .map((p) => ({
+      name: titleOf(p, "client"),
+      status: p.properties?.ステータス?.select?.name || null,
+    }))
+    .filter((c) => c.name);
+  outputMatches(rows, args.query);
 }
 
 const COMMANDS = {
@@ -983,6 +1048,7 @@ const COMMANDS = {
   "task-get": taskGet,
   "task-status": taskStatus,
   "task-link-pr": taskLinkPr,
+  "task-assign": taskAssign,
   "task-archive": taskArchive,
   "repo-create": repoCreate,
   "body-set": bodySet,
@@ -1005,7 +1071,7 @@ if (!command || !COMMANDS[command]) {
   project-estimate <PJ-12> [--dry-run]
                  親ごとの見積と子の実績を並べ、親の見積の合計を予想開発時間へ入れる
   task-create    --project <PJ-12> --name <名前> [--kind 開発|PM] [--type <タスク種別>]
-                 [--priority 高|中|低] [--assignee <氏名>] [--due YYYY-MM-DD]
+                 [--priority 高|中|低] [--assignee <氏名|me>] [--due YYYY-MM-DD]
                  [--body <説明>] [--dry-run]
                  (--estimate <h> | --parent <TSK-3>)   見積は親だけ。子には入れない
   project-status <PJ-12> --status <ステータス> [--date YYYY-MM-DD] [--dry-run]
@@ -1014,6 +1080,7 @@ if (!command || !COMMANDS[command]) {
   task-status   <TSK-12> --status 未着手|進行中|レビュー|完了|保留 [--actual <h>] [--dry-run]
                  完了にするときは --actual が必須（子のないタスク）。子のある親は子の実績がそろうまで完了にできない
   task-link-pr   <TSK-12> --url <PR の URL> [--title <PR タイトル>] [--dry-run]
+  task-assign    <TSK-12> --assignee <氏名|me> [--dry-run]   担当者を入れ替える
   task-archive   <TSK-12> [--dry-run]   ゴミ箱へ移す。UI から元へ戻せる
   repo-create    --full <owner/name> --project <PJ-12> [--name <表示名>] [--url <URL>]
                  [--visibility public|private] [--branch <既定ブランチ>] [--description <説明>]
@@ -1029,8 +1096,10 @@ if (!command || !COMMANDS[command]) {
                  「現在地（日付）」のような括弧書き付きの見出しも、括弧の前の文字で選べる
   access-check   [--role leader|staff|intern]
                  トークンが届く範囲を、区分に決めたデータベースと比べる。違えば終了コード 1
-  members       在籍メンバーの一覧
-  clients        クライアントの一覧`);
+  members        [--query <氏名|me>]   在籍メンバーの一覧。--query なら一致と候補に分ける
+  clients        [--query <会社名>]    クライアントの一覧。--query なら一致と候補に分ける
+
+  me は AI を操作している人。NOTION_ME か git config user.name の氏名で探す`);
   process.exit(1);
 }
 
