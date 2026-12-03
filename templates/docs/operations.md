@@ -52,4 +52,4 @@
 
 ## 障害の記録
 
-障害は Notion の「インシデント」に、発生の都度記録します（automation_template の rules/notion.md）。ここには書き写しません。
+障害は Notion の「インシデント」に、発生の都度記録します（rules/notion.md）。ここには書き写しません。

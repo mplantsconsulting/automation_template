@@ -84,4 +84,4 @@ allowed-tools: Read, Glob, Write, Bash(node scripts/notion.mjs:*), Bash(gh repo 
 ## 注意
 
 - public にするのは、利用者が明示したときだけにする。
-- `NOTION_TOKEN` の入った `.env` は写さない。README の「準備」で `NOTION_ENV_FILE` を設定していれば、案件のリポジトリでもそのまま使える。
+- `NOTION_TOKEN` の入った `.env` は写さない。automation_template の README の「準備」で `NOTION_ENV_FILE` を設定していれば、案件のリポジトリでもそのまま使える。
