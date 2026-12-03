@@ -38,4 +38,5 @@ AWS のアーキテクチャを設計、レビュー、実装するときは [aw
 - Notion のトークンの区分か、区分ごとにつなぐデータベースを変えたら、[reference/notion-workspace.md](reference/notion-workspace.md)、`scripts/notion-access.mjs` の `ROLE_DATABASES`、Notion の接続を同じ日に直す。
 - このリポジトリは `main` だけで運用する。
 - 年に 1 回、すべてのルールを見直し、使われていないものは消す。
+- `aws/` の必須統制を変えたら、影響、移行方法、既存の例外を確かめ、対応する `aws/templates/` と同じ PR で直す。AWS サービスの仕様や選択肢は、公式資料で確かめてから `aws/reference/` を直す。
 - このリポジトリの改訂では Notion のタスクを作らず、PR のタイトルと本文のタスク ID を省く。ルール集の改訂は案件の作業ではなく、変更は PR とコミットの履歴で追える。
