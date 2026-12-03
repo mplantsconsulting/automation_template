@@ -35,6 +35,7 @@ allowed-tools: Read, Glob, Write, Bash(node scripts/notion.mjs:*), Bash(gh repo 
    | `templates/docs/` | `docs/` |
    | `templates/.markdownlint.jsonc` | `.markdownlint.jsonc` |
    | `aws/` | `aws/`（AWS の案件だけ） |
+   | `aws/templates/aws.md` | `docs/aws.md`（AWS の案件だけ） |
 
    `.gitignore` は新しく作り、`.env` を必ず入れる。言語ごとの行は、実装を始めるときに足す。
 
