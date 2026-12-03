@@ -637,6 +637,7 @@ async function projectGet(args) {
     property: "プロジェクト",
     relation: { contains: page.id },
   });
+  const codeOf = new Map(tasks.map((t) => [t.id, uniqueIdOf(t)]));
   output({
     ...summarize(page, "project"),
     status: page.properties?.ステータス?.status?.name || null,
@@ -646,6 +647,7 @@ async function projectGet(args) {
       name: titleOf(t, "task"),
       status: t.properties?.ステータス?.status?.name || null,
       isParent: !parentIdOf(t),
+      parent: parentIdOf(t) ? codeOf.get(parentIdOf(t)) || null : null,
       type: t.properties?.タスク種別?.select?.name || null,
       estimateHours: t.properties?.見積工数h?.number ?? null,
       actualHours: t.properties?.実績工数h?.number ?? null,
@@ -813,6 +815,22 @@ async function taskGet(args) {
     project,
     repos,
   });
+}
+
+// 親の見積を直す。重複や過剰な範囲を消したとき（rules/estimate.md）に使う。
+async function taskEstimate(args) {
+  const estimate = parseHours("--estimate", args.estimate);
+  if (estimate === undefined) fail("--estimate は必須。");
+  const page = await resolvePage("task", args._[0]);
+  if (parentIdOf(page)) fail("子タスクには見積を入れない。見積は親タスクにだけ入れる。");
+
+  const previous = page.properties?.見積工数h?.number ?? null;
+  if (args["dry-run"]) {
+    output({ dryRun: true, task: summarize(page, "task"), previousHours: previous, estimateHours: estimate });
+    return;
+  }
+  const updated = await notion(`/pages/${page.id}`, "PATCH", { properties: { 見積工数h: { number: estimate } } });
+  output({ ...summarize(updated, "task"), previousHours: previous, estimateHours: estimate });
 }
 
 async function taskStatus(args) {
@@ -1046,6 +1064,7 @@ const COMMANDS = {
   "project-status": projectStatus,
   "task-create": taskCreate,
   "task-get": taskGet,
+  "task-estimate": taskEstimate,
   "task-status": taskStatus,
   "task-link-pr": taskLinkPr,
   "task-assign": taskAssign,
@@ -1077,7 +1096,8 @@ if (!command || !COMMANDS[command]) {
   project-status <PJ-12> --status <ステータス> [--date YYYY-MM-DD] [--dry-run]
                  完了にするのは、すべてのタスクが完了し、子のないタスクに実績がそろってから。完了日も入れる
   task-get       <TSK-12|URL|名前>   子タスクと、本文に紐付けた PR の URL も返す
-  task-status   <TSK-12> --status 未着手|進行中|レビュー|完了|保留 [--actual <h>] [--dry-run]
+  task-estimate  <TSK-12> --estimate <h> [--dry-run]   親の見積を直す。子には入れない
+  task-status    <TSK-12> --status 未着手|進行中|レビュー|完了|保留 [--actual <h>] [--dry-run]
                  完了にするときは --actual が必須（子のないタスク）。子のある親は子の実績がそろうまで完了にできない
   task-link-pr   <TSK-12> --url <PR の URL> [--title <PR タイトル>] [--dry-run]
   task-assign    <TSK-12> --assignee <氏名|me> [--dry-run]   担当者を入れ替える
@@ -1089,7 +1109,7 @@ if (!command || !COMMANDS[command]) {
                  自動化の前と後の月の作業時間を入れる。完了後の先方の回答は --answer を付ける
   body-set       <PJ-12|TSK-12> --md <Markdown のパス> [--append] [--dry-run]
                  既存の本文を消して書き直す。--append なら末尾へ足す
-  body-get       <PJ-12|TSK-12>   本文を Markdown に近い形で読む。読むためだけの変換
+  body-get       <PJ-12|TSK-12>   本文を Markdown に近い形で読む。ページメンションは @{<pageId>|タイトル} で出し、body-section で書き戻せる
   body-section   <PJ-12|TSK-12> --heading <見出し> --md <中身のパス> [--new-heading <見出し>]
                  [--append] [--dry-run]
                  1 つの節だけを差し替える。--append なら節の末尾へ足す。ほかの節は触らない。

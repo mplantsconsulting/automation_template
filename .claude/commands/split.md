@@ -1,13 +1,14 @@
 ---
-description: Notion のプロジェクトの親タスクを読んで子タスクへ分解する
-argument-hint: <PJ-000 | プロジェクト URL> [案件資料のパス]
+description: 着手する親タスクの子タスクの案を見直し、Notion に子タスクの行として登録する
+argument-hint: <親の TSK-000 | 親タスク URL> [案件資料のパス]
 allowed-tools: Read, Glob, Grep, Write, Bash(node scripts/notion.mjs:*)
 ---
 
-プロジェクト `$1` の親タスクを子タスクへ分解し、Notion に登録する。
+親タスク `$1` に着手するときに、本文の「子タスク」の箇条書きを見直し、子タスクの行として Notion に登録する。
 
-親タスクと見積は `/start` で作ってある前提で進める。子タスクには見積を入れない。
-ルールは [rules/notion.md](../../rules/notion.md) と [rules/git.md](../../rules/git.md) に従う。
+親タスク、見積、子タスクの案は `/start` で作ってある前提で進める。子タスクには見積を入れない。
+扱うのは `$1` の親 1 つだけにする。着手しない親の子は箇条書きのまま残す（[rules/notion.md](../../rules/notion.md) の「タスク」）。
+ルールは [rules/notion.md](../../rules/notion.md)、[rules/estimate.md](../../rules/estimate.md)、[rules/git.md](../../rules/git.md) に従う。
 
 子の名前は `N-M. 具体的な作業` にし、番号を親にそろえる（[rules/notion.md](../../rules/notion.md) の「タスク」）。
 
@@ -15,42 +16,76 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node scripts/notion.mjs:*)
 
 ### 現状を読む
 
-1. `node scripts/notion.mjs project-get $1` でプロジェクトと既存タスクを取得する。`isParent` が `true` のものが親タスク。
-2. 親タスクが無い場合、または見積の入っていない親がある場合は、その場で止める。先に `/start` の「往復 3. 親タスクと目的」と「往復 4. 見積」を行うよう伝える。
-3. `$2` があればその資料を読む。なければプロジェクトページ本文、親タスクの本文、リポジトリの README を読む。
+1. `node scripts/notion.mjs task-get $1` で親を取得する。次のどれかに当たれば、その場で止めて理由を伝える。
 
-### 子タスクを作る
+   - `parent` がある（`$1` が子タスク）
+   - `estimateHours` が空。先に `/start` の「往復 4」を行うよう伝える
+   - `children` が空でない（子タスクの行が既にある）。足したい子があるなら、1 件ずつ `task-create` で足すよう伝える
 
-4. 親の目的から作業を分ける。子の大きさと数の決まりは [rules/notion.md](../../rules/notion.md) の「タスク」と [rules/git.md](../../rules/git.md) の「Pull Request」に従う。あわせて次を守る。
+2. `node scripts/notion.mjs project-get <task-get の project の番号>` で、同じプロジェクトの親と子を取得する。`parent` が子の親の番号を示す。
+3. `node scripts/notion.mjs body-get $1` で親の本文を読む。「目的」「見積」「子タスク」の箇条書きを確かめる。
+4. 重複を比べるため、他の親の本文も `body-get` で読む。`$2` があればその資料も、なければプロジェクトの本文の「要件の概要」を読む。
+
+### 子タスクの案を見直す
+
+5. 箇条書きの案を、いまの状況（先に終わった親で分かったこと、決定事項の変化）に合わせて見直す。子の大きさと数の決まりは [rules/notion.md](../../rules/notion.md) の「タスク」と [rules/git.md](../../rules/git.md) の「Pull Request」に従う。あわせて次を守る。
 
    - 学習・調査だけの子タスクは、成果物(判断、資料、方針)を名前に含める。
-   - 既存タスクと重複するものは作らない。
+   - 親の「目的」に書いた範囲を超える子を足さない。要ると気づいたら、手順 8 で範囲を足すかを聞く。
 
-5. 各子タスクに次を決める。
+6. 重複と過剰な範囲を確かめ、工数を見直す。比べる相手は、同じ親の子どうし、他の親の目的と子（箇条書きと行の両方）。確かめ方と直してよい範囲は [rules/estimate.md](../../rules/estimate.md) の「重複と過剰の確認」に従う。子の数を数え直して見積を合わせない。
+7. 各子タスクに次を決める。
 
    | 項目 | 引数 | 既定 |
    | --- | --- | --- |
    | タスク名 | `--name` | `N-M. ` で始める。動詞で終える |
-   | 親タスク | `--parent` | 必須。親の `TSK-000` |
+   | 親タスク | `--parent` | 必須。`$1` |
    | 工数区分 | `--kind` | 開発 / PM |
    | タスク種別 | `--type` | 推奨。[reference/estimate-baseline.md](../../reference/estimate-baseline.md) の種別から 1 つ選ぶ。修正系の付け方は [rules/estimate.md](../../rules/estimate.md) の「種別の振り分け」に従う。迷う場合は省く |
    | 優先度 | `--priority` | 高 / 中 / 低 |
    | 担当者 | `--assignee` | `me`（AI を操作している人）。ほかの人にするのは、利用者が指定したときだけ |
-   | 期日 | `--due` | プロジェクトの予定終了日を超えない |
+   | 期日 | `--due` | プロジェクトの予定終了日とマイルストーンを超えない |
+
+8. 次を 1 つのメッセージで示し、**利用者の確認を取る。**
+
+   - 子タスクの表（タスク名、工数区分、タスク種別、優先度、担当者、期日）と、親の見積工数。箇条書きの案から変えた点
+   - 重複と過剰の確認の結果（比べた範囲、消した作業、見積の前後。見つからなければそう書く）
+   - 書き直す親の本文の「進め方」「子タスク」「現在地」
+   - 見積を直す場合は、直した親の「見積」と、プロジェクトの本文の「工数」
+
+   範囲を足すか、親の見積を直すかは利用者が決める。
+
+### 登録する
+
+9. 承認を取ってから子タスクを登録する。
 
    ```bash
-   node scripts/notion.mjs task-create --project $1 --parent TSK-000 \
+   node scripts/notion.mjs task-create --project PJ-000 --parent $1 \
      --name "1-1. 保管先の接続実装" --kind 開発 --type "バック（外部連携）" --priority 高 --assignee me
    ```
 
-6. 登録前に、親ごとにまとめた一覧を表で示す。列は タスク名、工数区分、タスク種別、優先度、担当者、期日 とし、親ごとに親の見積工数を添える。
-7. 分けてみて親の見積が明らかに足りない、または余ると分かった場合は、登録前に指摘する。親の見積を直すかは利用者が決める。
-8. **利用者の確認を取ってから** 登録する。
-9. 親ごとに本文の「進め方」「子タスク」「現在地」を書き足す。見出しと書く内容は [rules/notion.md](../../rules/notion.md) の「親タスク」に従う。子タスクはページメンションで並べる。本文も**利用者に見せてから**書き込む。
-10. 登録後、親と子の構造を報告し、次に `/pr TSK-000` を実行できることを伝える。
+10. 親の本文の「進め方」「子タスク」「現在地」を書き直す。「子タスク」は箇条書きを消し、作った子をページメンションで並べる。書く内容は [rules/notion.md](../../rules/notion.md) の「親タスク」に従う。他の節を消さないよう、節ごとに `body-section` で書き換える。
+
+    ```bash
+    node scripts/notion.mjs body-section $1 --heading 進め方 --md <進め方のパス>
+    node scripts/notion.mjs body-section $1 --heading 子タスク --md <子タスクのパス>
+    node scripts/notion.mjs body-section $1 --heading 現在地 --new-heading "現在地（<今日の日付>）" --md <現在地のパス>
+    ```
+
+11. 手順 6 で見積を直した場合は、同じ日に次をすべて直す（[rules/notion.md](../../rules/notion.md) の「見積と実績の入れ先」）。直した親が `$1` 以外なら、その親の「目的」と「子タスク」も直す。
+
+    ```bash
+    node scripts/notion.mjs task-estimate TSK-000 --estimate 20
+    node scripts/notion.mjs body-section TSK-000 --heading 見積 --md <見積のパス>
+    node scripts/notion.mjs project-estimate PJ-000
+    node scripts/notion.mjs body-section PJ-000 --heading 工数 --md <工数のパス>
+    ```
+
+12. 登録後、親と子の構造を報告し、次に `/pr TSK-000` を実行できることを伝える。
 
 ## 注意
 
-- 親の見積を直した場合は、同じ日に `node scripts/notion.mjs project-estimate $1` で `予想開発時間` を入れ直す。
+- 子タスクに `--estimate` を付けると `task-create` が止まる。
+- ページメンションは `@{<pageId>|タイトル}` と書く。`pageId` は `task-create` の出力にある。`body-get` も同じ形で出すので、読んだ節をそのまま書き戻せる。
 - Notion の既知の癖（優先度が `中` に戻る、など）と対処は [reference/notion-workspace.md](../../reference/notion-workspace.md) の「既知の癖」にある。
 - ステータスは既定の `未着手` のままにする。着手時に `/pr` が更新する。
