@@ -65,22 +65,7 @@ AI が行う手順の詳しい中身は、各コマンドのファイル（`.cla
 
 一度だけ行います。
 
-### あなたがすること
-
-1. このリポジトリを手元に置く。
-2. Notion のトークンを、管理者から受け取る。届くデータベースは [reference/notion-workspace.md](reference/notion-workspace.md) の「API のインテグレーション」にあります。
-3. トークンを環境変数か `.env` に入れ、届く範囲を確かめる。
-
-トークンは CI やログへ出さず、ほかの人に渡さないでください。スクリプトも `CI` 環境変数を見つけると実行を拒否します。
-
-### コマンド
-
-```bash
-git clone https://github.com/mplantsconsulting/automation_template.git
-cd automation_template
-export NOTION_TOKEN=ntn_xxx                           # または .env に書く
-node scripts/notion.mjs access-check                 # エラーで止まらなければよい
-```
+[README](README.md) の「準備」を済ませてください。リポジトリを手元に置き、Notion のトークンを置いて、届く範囲を確かめるところまでです。
 
 ## 1. 案件資料を書く
 

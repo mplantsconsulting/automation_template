@@ -5,19 +5,19 @@
 | ファイル | 読む場面 |
 | --- | --- |
 | [general.md](general.md) | 常に。全体原則、命名、セキュリティ、標準ツール |
-| [git.md](git.md) | 常に。ブランチ、コミット、Pull Request |
+| [git.md](git.md) | 常に。ブランチ、コミット、Pull Request、マージ |
 | [review.md](review.md) | PR をレビューするとき。観点の選び方、指摘の書き方、見た範囲 |
 | [source.md](source.md) | 実装するとき。構成、関数、設定、エラー、ログ、コメント |
-| [testing.md](testing.md) | テストを書くとき。方針、書き方、外部依存 |
+| [testing.md](testing.md) | テストを書くとき。対象、書き方、外部依存、運用 |
 | [docs.md](docs.md) | 文書を書くとき。Markdown、README、設計文書（`docs/`）、引き継ぎ |
-| [frontend.md](frontend.md) | 画面を作るとき。技術選定、部品、状態、操作性 |
+| [frontend.md](frontend.md) | 画面を作るとき。技術選定、部品、状態と外部接点、表示と操作、デザインと確認 |
 | [ci.md](ci.md) | CI を触るとき。Lint、Formatter、パイプライン |
 | [infra.md](infra.md) | クラウドの構成をコードで書くとき。構成管理、データ、権限、テスト、デプロイ |
-| [notion.md](notion.md) | Notion を使うとき。置き場所、ページ、タスク、見積と実績の入れ先 |
-| [estimate.md](estimate.md) | 工数を見積もるとき、実績を入れるとき。見積の作り方、種別の振り分け、実績、基準の見直し |
+| [notion.md](notion.md) | Notion を使うとき、API のトークンを扱うとき。置き場所、ページ、データベース、タスク、見積と実績の入れ先、親タスク、API での操作、権限と秘密情報 |
+| [estimate.md](estimate.md) | 工数を見積もるとき、実績を入れるとき。数える時間、見積の作り方、種別の振り分け、実績、削減時間の見積、基準の見直し |
 | [client.md](client.md) | 先方に質問、確認、情報や資料の提供を求めるとき。送る前の振り分け |
+| [aws/AGENTS.md](../aws/AGENTS.md) | AWS のアーキテクチャを設計、レビュー、実装するとき。上記に加えて読む |
 
-AWS のアーキテクチャを設計、レビュー、実装するときは、上記に加えて [aws/AGENTS.md](../aws/AGENTS.md) と [aws/](../aws/) を読む。
 AWS 固有の要件整理、設計判断、技術統制、自動検証、例外管理の正は `aws/` とする。
 案件のリポジトリに `aws/` を写していない場合は、automation_template の `aws/` を読む。
 

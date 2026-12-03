@@ -52,14 +52,11 @@ IaC と検証計画
 
 ## 成果物
 
-要件、論理構成、設計判断は、AWS に限らず案件の `docs/` に書く。雛形はルートの [templates/docs/](../templates/docs/) にある。
+要件、論理構成、設計判断は、AWS に限らず案件の `docs/` に書く（雛形は automation_template の `templates/docs/`）。
 ここには AWS 固有の成果物だけを置く。
 
 | 成果物 | 目的 | 雛形 |
 | --- | --- | --- |
-| 要件 | 要件、制約、仮定、未決を分ける | [product.md](../templates/docs/product.md)、[quality.md](../templates/docs/quality.md)、[architecture.md](../templates/docs/architecture.md) の「制約」 |
-| 論理構成 | 境界と責務を示す | [architecture.md](../templates/docs/architecture.md) |
-| ADR | 重要な設計判断と代替案を残す | [decisions/](../templates/docs/decisions/_template.md) |
 | AWS 構成 | 物理構成、データフロー、権限、要件との対応を示す。案件の `docs/aws.md` に置く | [aws.md](templates/aws.md) |
 | 統制ルール | 検証可能なルールを構造化する | [control.yaml](templates/control.yaml) |
 | 例外 | 期限付きの例外と補完策を追跡する | [exception.yaml](templates/exception.yaml) |

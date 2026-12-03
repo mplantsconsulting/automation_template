@@ -11,12 +11,12 @@ allowed-tools: Read, Write, Bash(node scripts/notion.mjs:*), Bash(gh pr view:*)
 
 ## 手順
 
-### 1. 状態を読む
+### 状態を読む
 
 1. `node scripts/notion.mjs task-get $1` でタスクを読む。`children` が空でなければ子のある親、`parent` があれば子、どちらも無ければ子のない親として進める。
 2. 既に `完了` で実績も入っている場合は、その値を示し、入れ直すかを手順 4 で聞く。
 
-### 2. マージを確かめる
+### マージを確かめる
 
 3. 子のない親と子タスクは、`prUrls` の PR ごとに `gh pr view <URL> --json state,mergedAt,baseRefName,title` で状態を見る。
 
@@ -24,7 +24,7 @@ allowed-tools: Read, Write, Bash(node scripts/notion.mjs:*), Bash(gh pr view:*)
    - `prUrls` が空なら、PR の要らないタスク（PM の作業、学習・調査、説明資料など）かを手順 4 で確かめる。
    - 子のある親は、`children` がすべて `完了` で、すべてに `actualHours` が入っていることを確かめる。そろっていなければ、残っている子を示して止める。
 
-### 3. 書き込む内容を作る
+### 書き込む内容を作る
 
 4. 次を 1 つのメッセージで示し、利用者に聞く。
 
@@ -37,7 +37,7 @@ allowed-tools: Read, Write, Bash(node scripts/notion.mjs:*), Bash(gh pr view:*)
 
 5. 答えを入れた内容を `--dry-run` で示し、**利用者の承認を取ってから**書き込む。
 
-### 4. 書き込む
+### 書き込む
 
 6. タスクを完了にする。子のある親には `--actual` を付けない。
 
@@ -64,7 +64,7 @@ allowed-tools: Read, Write, Bash(node scripts/notion.mjs:*), Bash(gh pr view:*)
    node scripts/notion.mjs body-section <親の TSK> --heading 見積 --append --md <理由のパス>
    ```
 
-### 5. 報告する
+### 報告する
 
 10. 閉じたタスク、入れた実績、親の見積と実績の合計を報告する。プロジェクトの親がすべて完了したら、次に `/finish <PJ>` を実行できることを伝える。
 

@@ -81,10 +81,10 @@ cp .env.example .env
 | [アーキテクチャ](docs/architecture.md) | 制約、構成図、処理の流れ、配置、リスク |
 | [設計判断](docs/decisions/README.md) | なぜそう作ったか（ADR） |
 | [仕様](docs/spec.md) | データ、インターフェース、処理の仕様 |
-| [AWS 構成](docs/aws.md) | AWS の案件だけ。物理構成、データフロー、権限、要件との対応 |
+| [AWS 構成](docs/aws.md) | AWS の案件だけ。物理構成、データフロー、権限、要件との対応。AWS 以外の案件は行を消す |
 | [運用](docs/operations.md) | 体制、毎日の確認、アラームごとの対応、定常作業 |
-| [変更履歴](CHANGELOG.md) | 版ごとの変更 |
-| [引き継ぎ資料](HANDOVER.md) | 引き継ぎに要る docs/ の節へのリンク |
+| [変更履歴](CHANGELOG.md) | 版ごとの変更。CHANGELOG.md を作ったら置き、無ければ行を消す |
+| [引き継ぎ資料](HANDOVER.md) | 引き継ぎに要る docs/ の節へのリンク。HANDOVER.md を作ったら置き、無ければ行を消す |
 
 ## 連絡先・担当
 
