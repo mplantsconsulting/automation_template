@@ -20,14 +20,7 @@
 
 ## コーディングルール
 
-共通ルールは `rules/` 配下に従う。ファイルの一覧と読む場面は rules/README.md にある。特に次を必ず読む。
-
-- rules/general.md
-- rules/git.md
-- rules/source.md
-- rules/testing.md
-
-ドキュメントを書くときは rules/docs.md、Notion を使うときは rules/notion.md、工数を見積もるときは rules/estimate.md、先方に質問や資料を求めるときは rules/client.md、PR をレビューするときは rules/review.md に従う。
+共通ルールは `rules/` に従う。ファイルの一覧と読む場面は rules/README.md にある。
 
 このプロジェクト固有のルールは以下。
 
@@ -37,9 +30,6 @@
 
 ## 作業の進め方
 
-- 変更前に関連するテストを実行し、変更後にも同じテストを通す。
-- 1 つの PR には 1 つの目的だけを含める。
-- 秘密情報(鍵、トークン、パスワード)をコードやログに書かない。
 - (記入: プロジェクト固有の手順。例: マイグレーションの作り方)
 
 ## 触ってはいけない場所

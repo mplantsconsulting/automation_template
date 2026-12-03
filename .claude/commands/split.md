@@ -9,14 +9,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node scripts/notion.mjs:*)
 親タスクと見積は `/start` で作ってある前提で進める。子タスクには見積を入れない。
 ルールは [rules/notion.md](../../rules/notion.md) と [rules/git.md](../../rules/git.md) に従う。
 
-## 命名
-
-| 段 | 形式 | 例 | 見積工数 |
-| --- | --- | --- | --- |
-| 親 | `N. 機能のまとまり` | `2. AI読込・情報抽出機能開発` | `/start` で入れてある |
-| 子 | `N-M. 具体的な作業` | `2-1. 処理済み案件の再処理防止` | 入れない |
-
-子の番号は親の番号に揃える。番号だけで実施順序が分かるようにする。
+子の名前は `N-M. 具体的な作業` にし、番号を親にそろえる（[rules/notion.md](../../rules/notion.md) の「タスク」）。
 
 ## 手順
 
@@ -58,7 +51,6 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node scripts/notion.mjs:*)
 
 ## 注意
 
-- 子タスクに `--estimate` を付けると `task-create` が止まる。
 - 親の見積を直した場合は、同じ日に `node scripts/notion.mjs project-estimate $1` で `予想開発時間` を入れ直す。
-- 優先度は登録の数秒後に Notion のオートメーションが `中` へ戻す。`--priority` の指定は残らない。残したい場合だけ `NOTION_VERIFY_DELAY_MS=8000` を付けて実行する。1 件あたり 10 秒前後かかる。
+- Notion の既知の癖（優先度が `中` に戻る、など）と対処は [reference/notion-workspace.md](../../reference/notion-workspace.md) の「既知の癖」にある。
 - ステータスは既定の `未着手` のままにする。着手時に `/pr` が更新する。
