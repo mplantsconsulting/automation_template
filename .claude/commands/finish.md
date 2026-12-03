@@ -13,17 +13,17 @@ allowed-tools: Read, Write, Bash(node scripts/notion.mjs:*)
 
 ## 手順
 
-### 1. 閉じられるかを確かめる
+### 閉じられるかを確かめる
 
 1. `node scripts/notion.mjs project-get $1` でタスクを読む。
 2. 完了していないタスクと、子のないタスクで `actualHours` が空のものを洗い出す。あれば止めて一覧を示し、`/done` で閉じるよう伝える。要らなくなったタスクを消すか（`task-archive`）は利用者が決める。
 
-### 2. 見積と実績をまとめる
+### 見積と実績をまとめる
 
 3. `node scripts/notion.mjs project-estimate $1 --dry-run` と `node scripts/notion.mjs project-status $1 --status 完了 --dry-run` で、親ごとの見積と実績、合計、実績 ÷ 見積を出す。あわせて、`project-get` の子タスクから種別ごとの実績の合計を出す。基準を直すときの材料になる（[rules/estimate.md](../../rules/estimate.md) の「基準の見直し」）。
 4. 見積から大きく外れた親は、親の本文の「見積」に理由が残っているかを `body-get` で見る。残っていなければ、理由を手順 5 で聞く。
 
-### 3. 削減時間を確かめる
+### 削減時間を確かめる
 
 5. `node scripts/notion.mjs body-get $1` で「削減時間の見積」の節を読み、次を 1 つのメッセージで示して聞く。
 
@@ -33,7 +33,7 @@ allowed-tools: Read, Write, Bash(node scripts/notion.mjs:*)
 
 6. 答えを入れて、書き込む内容を `--dry-run` で示し、**利用者の承認を取ってから**書き込む。
 
-### 4. 書き込む
+### 書き込む
 
 7. プロジェクトを完了にする。完了日も入る。完了済みなら飛ばす。
 
@@ -56,7 +56,7 @@ allowed-tools: Read, Write, Bash(node scripts/notion.mjs:*)
 
    回答で削減が出ていなくても、回答のまま入れる。理由は回答の節に書く。
 
-### 5. 報告する
+### 報告する
 
 10. 完了日、見積と実績の合計と比、種別ごとの実績、月の削減時間（概算か回答か）を報告する。回答がまだなら、届いたら `/finish $1` をもう一度実行するよう伝える。
 

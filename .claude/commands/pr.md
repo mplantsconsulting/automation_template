@@ -54,4 +54,3 @@ allowed-tools: Read, Glob, Grep, Edit, Write, Bash, Bash(node scripts/notion.mjs
 - 完了にするのはマージの後で、`/done $1` で行う。実績工数は利用者に聞いて入れる。
 - Issue/PR データベースへの相互リレーションは、GitHub からの同期後に付く。`task-link-pr` が `relationLinked: false` を返しても、本文へのリンクは付いている。
 - 実装できない理由が見つかった場合は、ブランチを作る前に止めて報告する。
-- 軽微な文書・設定変更でタスクがない場合は、タイトルのタスク ID と本文のタスク行を省く。

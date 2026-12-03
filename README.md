@@ -59,7 +59,7 @@ node scripts/notion.mjs access-check   # 止まらなければ準備完了
 
 各コマンドの手順は [.claude/commands/](.claude/commands/) にあります。Codex など `/` が使えない AI には、同じ名前のファイルを開いて進めるよう頼んでください。
 
-`/repo` を使わずに作ったリポジトリでは、`rules/`、`reference/`、`.claude/commands/`、`scripts/` の `*.mjs` を写してください。
+`/repo` を使わずに作ったリポジトリには、[`/repo` の手順](.claude/commands/repo.md)の「写すものを決める」の表にあるものを写してください。
 
 つまずいたときは、[start.md](start.md) の「つまずきやすいところ」を見てください。
 

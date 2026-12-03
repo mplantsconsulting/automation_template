@@ -76,7 +76,7 @@ function fail(message) {
 
 function loadToken() {
   if (process.env.CI) {
-    fail("CI では実行しない。このトークンは給与を含むページへ到達できる。");
+    fail("CI では実行しない。トークンは売上や契約単価を読め、管理者のトークンは給与を含むページへ届く。");
   }
   if (process.env.NOTION_TOKEN) return process.env.NOTION_TOKEN;
 

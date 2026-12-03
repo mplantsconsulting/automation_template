@@ -54,4 +54,4 @@
 - README: [README.md](README.md)。文書の一覧は「ドキュメント」の節にある
 - 要件と用語: [docs/product.md](docs/product.md)、[docs/quality.md](docs/quality.md)
 - 設計判断: [docs/decisions/](docs/decisions/README.md)。設計を変えるときは先に読み、判断を変えるなら ADR を足す
-- 引き継ぎ資料: [HANDOVER.md](HANDOVER.md)
+- 引き継ぎ資料: [HANDOVER.md](HANDOVER.md)（作ったら置き、無ければ行を消す）
