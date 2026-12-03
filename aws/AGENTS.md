@@ -33,7 +33,7 @@ AWS サービスの候補を検討するときだけ `aws/reference/service-sele
 
 ### 1. 要件を整理する
 
-入力を `BR`、`FR`、`NFR`、`CON`、`ASM` に分類します。
+入力をビジネス要件、`FR`、`NFR`、`CON`、`ASM` に分類し、[rules/requirements.md](rules/requirements.md) の書く場所に書きます。
 不足事項を `open_questions` にまとめ、同じ段階の質問は 1 回にまとめます。
 Gate 1 の条件を満たすまで、本番構成を確定した表現をしません。
 
