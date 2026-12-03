@@ -70,7 +70,7 @@ node scripts/notion.mjs access-check   # 止まらなければ準備完了
 | [rules/README.md](rules/README.md) | ルールの一覧と読む場面 |
 | [aws/](aws/) | AWS の設計手順と統制。入口は [aws/AGENTS.md](aws/AGENTS.md) |
 | [reference/](reference/) | Notion の構成、見積の基準 |
-| [templates/](templates/) | PR と Issue のテンプレート、README と CLAUDE.md の雛形 |
+| [templates/](templates/) | PR と Issue のテンプレート、README と CLAUDE.md の雛形、設計文書（`docs/`）の雛形 |
 
 ## このリポジトリを直すとき
 
