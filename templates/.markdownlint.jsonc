@@ -1,0 +1,4 @@
+// automation_template の rules/docs.md に合わせる: 行長は表と URL を除いて 120 文字以内
+{
+  "MD013": { "line_length": 120, "tables": false, "code_blocks": false }
+}

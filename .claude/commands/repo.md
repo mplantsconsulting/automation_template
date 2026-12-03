@@ -32,6 +32,8 @@ allowed-tools: Read, Glob, Write, Bash(node scripts/notion.mjs:*), Bash(gh repo 
    | `templates/ISSUE_TEMPLATE/` | `.github/ISSUE_TEMPLATE/` |
    | `templates/CLAUDE_template.md` | `CLAUDE.md` と `AGENTS.md`（同じ内容） |
    | `templates/README_template.md` | `README.md` |
+   | `templates/docs/` | `docs/` |
+   | `templates/.markdownlint.jsonc` | `.markdownlint.jsonc` |
    | `aws/` | `aws/`（AWS の案件だけ） |
 
    `.gitignore` は新しく作り、`.env` を必ず入れる。言語ごとの行は、実装を始めるときに足す。
@@ -55,7 +57,7 @@ allowed-tools: Read, Glob, Write, Bash(node scripts/notion.mjs:*), Bash(gh repo 
    ```bash
    mkdir -p ../$2 && git -C ../$2 init -b main
    # 手順 5 の表のとおりに cp で写し、.gitignore を作る
-   git -C ../$2 add rules reference .claude .github scripts CLAUDE.md AGENTS.md README.md .gitignore
+   git -C ../$2 add rules reference .claude .github scripts docs CLAUDE.md AGENTS.md README.md .markdownlint.jsonc .gitignore
    git -C ../$2 commit -m "chore: 共通ルールとテンプレートを取り込む"
    ```
 
@@ -76,7 +78,7 @@ allowed-tools: Read, Glob, Write, Bash(node scripts/notion.mjs:*), Bash(gh repo 
 
 ### 5. 報告する
 
-11. リポジトリの URL、手元の場所、Notion の行を報告する。`CLAUDE.md` と `README.md` の「(記入)」が残っていることを伝え、次は `../$2` へ移って `/split $1` を実行できることを伝える。以降の作業は案件のリポジトリで行い、automation_template に案件のコードを置かない。
+11. リポジトリの URL、手元の場所、Notion の行を報告する。`CLAUDE.md`、`README.md`、`docs/` の「(記入)」が残っていることを伝え、次は `../$2` へ移って `/split $1` を実行できることを伝える。以降の作業は案件のリポジトリで行い、automation_template に案件のコードを置かない。
 
 ## 注意
 
