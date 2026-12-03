@@ -79,7 +79,7 @@ cp .env.example .env
 | [品質](docs/quality.md) | SLO と非機能要件 |
 | [出力](docs/outputs.md) | 受け取る人に届くものの形と読み方 |
 | [アーキテクチャ](docs/architecture.md) | 制約、構成図、処理の流れ、配置、リスク |
-| [設計判断](docs/decisions.md) | なぜそう作ったか（ADR） |
+| [設計判断](docs/decisions/README.md) | なぜそう作ったか（ADR） |
 | [仕様](docs/spec.md) | データ、インターフェース、処理の仕様 |
 | [運用](docs/operations.md) | 体制、毎日の確認、アラームごとの対応、定常作業 |
 | [変更履歴](CHANGELOG.md) | 版ごとの変更 |
