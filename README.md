@@ -32,49 +32,35 @@ node scripts/notion.mjs access-check   # 止まらなければ準備完了
 
 初めての案件は、このリポジトリで Claude Code を起動し、「start.md を読んで」とだけ伝えてください。ルートの [start.md](start.md) に沿って、AI が資料の受け取りから最初の PR まで案内します。AI は Notion と GitHub へ書き込む前に、必ず内容を見せて承認を求めます。
 
-### `/start <案件資料のパス>`
-
-| 往復 | あなたがすること | Notion への書き込み |
-| --- | --- | --- |
-| 1. 要件の理解 | AI のまとめを直し、会社名と担当者が Notion の登録と合っているかを確かめ、足りない数に答える | なし |
-| 2. プロジェクトと削減時間 | 項目と削減時間の内訳を承認する | プロジェクト、削減時間 |
-| 3. 親タスクと目的 | 親の分け方と、範囲（何を、いくつ）を決める | なし |
-| 4. 見積 | 親ごとの見積を承認する | 親タスク、見積 |
-
-案件資料には、規模とスコープ外を数で書いてください。空だと見積が少なく出ます。先方には「85% の値」を伝えます。決まりは [rules/estimate.md](rules/estimate.md) にあります。
-
-### `/inspect [PR 番号]`
-
-読むだけで、コードもコメントも書き換えません。変えたファイルごとに当てるルールを選び、正しさ、エラーと境界、セキュリティ、テスト、重複とずれ、消えたもの、読みやすさを必ず見ます。指摘には重さ（必須、提案、もともと）と根拠のルールが付き、最後に見た範囲の表が付きます。直すときは「解決して」と頼んでください。決まりは [rules/review.md](rules/review.md) にあります。
-
-### そのほかのコマンド
+中心は `/start` と `/inspect` です。
 
 | コマンド | 使う場面 | 実行する場所 |
 | --- | --- | --- |
+| `/start <案件資料のパス>` | 案件資料から、Notion のプロジェクト、削減時間、親タスクと見積を、AI と 4 往復して作る | automation_template |
+| `/inspect [PR 番号]` | PR を社内ルールに沿って漏れなくレビューする。読むだけで書き換えない。直すときは「解決して」と頼む | 案件のリポジトリ、automation_template |
 | `/pr <TSK-000>` | タスクを実装して PR を出す。AI はマージしない | 案件のリポジトリ |
 | `/done <TSK-000>` | マージしたタスクを閉じる。実績工数（待ち時間を除く）を聞かれる | 案件のリポジトリ |
 | `/split <PJ-000>` | 親タスクを、PR 1 本ずつの子タスクに分ける | 案件のリポジトリ |
 | `/repo <PJ-000> <名前>` | 案件のリポジトリを作り、ルールとコマンドを写す | automation_template |
 | `/finish <PJ-000>` | プロジェクトを完了にし、削減時間を先方の回答で置き換える | 案件のリポジトリ |
 
-各コマンドの手順は [.claude/commands/](.claude/commands/) にあります。Codex など `/` が使えない AI には、同じ名前のファイルを開いて進めるよう頼んでください。
+各コマンドの手順は [.claude/commands/](.claude/commands/) にあります。Codex など `/` が使えない AI には、同じ名前のファイルを開いて進めるよう頼んでください。`/repo` を使わずに作ったリポジトリには、[`/repo` の手順](.claude/commands/repo.md)の「写すものを決める」の表にあるものを写してください。つまずいたときは、[start.md](start.md) の「つまずきやすいところ」を見てください。
 
-`/repo` を使わずに作ったリポジトリには、[`/repo` の手順](.claude/commands/repo.md)の「写すものを決める」の表にあるものを写してください。
-
-つまずいたときは、[start.md](start.md) の「つまずきやすいところ」を見てください。
-
-## ルールと参照資料
+## ルールと構成
 
 | 置き場所 | 中身 |
 | --- | --- |
+| [start.md](start.md) | 案件資料から最初の PR までの手順 |
 | [rules/README.md](rules/README.md) | ルールの一覧と読む場面 |
 | [aws/](aws/) | AWS の設計手順と統制。入口は [aws/AGENTS.md](aws/AGENTS.md) |
 | [reference/](reference/) | Notion の構成、見積の基準 |
 | [templates/](templates/) | PR と Issue のテンプレート、README と CLAUDE.md の雛形、設計文書（`docs/`）の雛形 |
+| [.claude/commands/](.claude/commands/) | コマンドの手順 |
+| [scripts/](scripts/) | Notion を読み書きする CLI とテスト |
 
 ## このリポジトリを直すとき
 
-`main` だけで運用し、変更はすべて PR で行います。年に 1 回すべてのルールを見直し、使われていないものは消します。決まりは [CLAUDE.md](CLAUDE.md) の「このリポジトリ自体を直すとき」にあります。
+決まりは [CLAUDE.md](CLAUDE.md) の「このリポジトリ自体を直すとき」にあります。
 
 ## テスト
 
@@ -82,16 +68,3 @@ node scripts/notion.mjs access-check   # 止まらなければ準備完了
 node --test scripts/   # Node.js 20 以上。依存もトークンも要らない
 ```
 
-## ディレクトリ構成
-
-```text
-automation_template/
-├── start.md           # 案件資料から最初の PR までの手順
-├── CLAUDE.md          # AI への案内。AGENTS.md も同じ内容
-├── rules/             # ルール本体
-├── aws/               # AWS の設計手順と統制
-├── reference/         # 現状を写した一覧
-├── templates/         # コピーして使うファイル
-├── .claude/commands/  # コマンド
-└── scripts/           # Notion を読み書きする CLI とテスト
-```

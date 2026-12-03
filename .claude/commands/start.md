@@ -134,4 +134,4 @@ AI の理解を先に書いて見せ、ずれと抜けを利用者に直して�
 - ステータスは指定しなければ Notion の既定値になる。指定するときは [reference/notion-workspace.md](../../reference/notion-workspace.md) の値から選ぶ。
 - 数値(売上、コスト)は資料に明記されている場合だけ入れる。推測で埋めない。
 - 親タスクの `--estimate` は必須。無いと `task-create` が止まる。
-- 優先度は登録の数秒後に Notion のオートメーションが `中` へ戻す。残したい場合だけ `NOTION_VERIFY_DELAY_MS=8000` を付けて実行する。
+- Notion の既知の癖（優先度が `中` に戻る、など）と対処は [reference/notion-workspace.md](../../reference/notion-workspace.md) の「既知の癖」にある。

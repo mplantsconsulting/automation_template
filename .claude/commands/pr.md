@@ -28,15 +28,7 @@ allowed-tools: Read, Glob, Grep, Edit, Write, Bash, Bash(node scripts/notion.mjs
 
 6. Lint、型、テスト、ビルドを通す。出力を絞らず、落ちたら全文を読む。
 7. `type: 要約` の形式でコミットする。本文には変更理由を書く。
-8. PR を作る。テンプレートは `.github/PULL_REQUEST_TEMPLATE.md` に従う。無ければ automation_template の `templates/PULL_REQUEST_TEMPLATE.md` をコピーする。
-
-   - タイトル: `type: 要約（TSK-000）`
-   - 本文 1 行目: `タスク: [TSK-000 タスク名](タスクの URL)`
-   - 本文 2 行目: 手順 1 の `parent` があれば `親タスク: [TSK-000 タスク名](タスクの URL)`。無ければこの行を省く
-   - 続けて `## 概要`。プロジェクト全体で何を進めているか、この PR がその中のどの段階か（何段のうち何段目、前後の段）、何を変えたかとその理由、マージの前提、の順に丁寧語で書く。段の数と前後は、親タスクの「進め方」から取る。
-   - `## レビューのポイント` に 1〜3 件、理由とともに書く。設計上の判断もここに含める。各項目は、何をするところかを先に普通の言葉で書き、コード上の名前は括弧で添える。
-   - 確認方法と結果、全体の流れの節は作らない。
-   - セルフチェックの各項目を確認してから印を付ける。
+8. PR を作る。タイトルと本文は [rules/git.md](../../rules/git.md) の「Pull Request」と `.github/PULL_REQUEST_TEMPLATE.md` に従う（無ければ automation_template の `templates/PULL_REQUEST_TEMPLATE.md` をコピーする）。本文のタスクと親タスクのリンクは手順 1 の結果から、概要の「何段のうち何段目」は親タスクの「進め方」から取る。セルフチェックは確かめてから印を付ける。
 
 9. タスクへ PR を紐付け、ステータスをレビューにする。
 
