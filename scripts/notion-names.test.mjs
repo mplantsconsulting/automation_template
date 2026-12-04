@@ -2,7 +2,7 @@
 // 実行: node --test scripts/
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { matchNames, normalizeName, resolveMe } from "./notion-names.mjs";
+import { checkChildTiming, checkTaskName, matchNames, normalizeName, resolveMe } from "./notion-names.mjs";
 
 test("me は、NOTION_ME があればその名前にする", () => {
   assert.equal(resolveMe("me", { envName: "山田太郎", gitName: "yamada" }), "山田太郎");
@@ -43,4 +43,37 @@ test("どれにも当たらなければ、どちらも空にする", () => {
 
 test("空の名前で問い合わせたら、何にも当てない", () => {
   assert.deepEqual(matchNames(["ABC商事"], " "), { exact: [], candidates: [] });
+});
+
+test("親の名前が N. で始まれば通す", () => {
+  assert.equal(checkTaskName("1. データ取得", null), null);
+});
+
+test("番号の無い親の名前は止める", () => {
+  assert.match(checkTaskName("【親】データ移行", null), /N\. 機能のまとまり/);
+});
+
+test("子の名前が親の番号にそろっていれば通す", () => {
+  assert.equal(checkTaskName("2-3. 取得処理を作る", "2. データ取得"), null);
+});
+
+test("子の番号が親と違えば止める", () => {
+  assert.match(checkTaskName("3-1. 取得処理を作る", "2. データ取得"), /合わない/);
+});
+
+test("子の名前に N-M. が無ければ止める", () => {
+  assert.match(checkTaskName("取得処理を作る", "2. データ取得"), /N-M\. 具体的な作業/);
+});
+
+test("番号の無い昔の親の下では、子の番号の形だけを確かめる", () => {
+  assert.equal(checkTaskName("8-1. 手順書を直す", "見守り_システム開発"), null);
+});
+
+test("親が進行中かレビューなら子を作ってよい", () => {
+  assert.equal(checkChildTiming("進行中"), null);
+  assert.equal(checkChildTiming("レビュー"), null);
+});
+
+test("親が未着手なら子を作らせない", () => {
+  assert.match(checkChildTiming("未着手"), /着手されていない/);
 });

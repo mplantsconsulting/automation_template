@@ -122,3 +122,20 @@ test("Markdown の表は区切り行を捨てて 1 つの表ブロックにな�
   assert.equal(table.table.table_width, 2);
   assert.equal(table.table.children.length, 2);
 });
+
+test("stopAt より後ろの同じ見出しは探さない", () => {
+  const blocks = [heading(2, "工数"), paragraph("合計"), heading(2, "案件資料（原文）"), heading(2, "工数"), paragraph("原文の工数")];
+
+  const found = findSection(blocks, "工数", { stopAt: "案件資料（原文）" });
+
+  assert.equal(found.count, 1);
+  assert.deepEqual(texts(found.section), ["合計"]);
+});
+
+test("stopAt の見出しそのものは選べる", () => {
+  const blocks = [heading(2, "工数"), heading(2, "案件資料（原文）"), paragraph("原文")];
+
+  const found = findSection(blocks, "案件資料（原文）", { stopAt: "案件資料（原文）" });
+
+  assert.deepEqual(texts(found.section), ["原文"]);
+});

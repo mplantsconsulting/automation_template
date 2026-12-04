@@ -145,10 +145,15 @@ export function isSameHeading(text, name) {
 
 // 見出しが name の節を探す。節は、その見出しの次から、同じか上の段の次の見出しの手前まで。
 // 一致が 1 つでなければ、件数だけを返す。
-export function findSection(blocks, name) {
-  const matches = blocks
+// stopAt を渡すと、その見出しより後ろは探さない。プロジェクトの本文の後ろに入れた案件資料の原文に、
+// 同じ名前の見出し（「工数」など）があっても、プロジェクトの節だけを選べるようにするため。
+export function findSection(blocks, name, { stopAt } = {}) {
+  const textOf = (b) => plain(b[b.type].rich_text).trim();
+  const stop = stopAt && name !== stopAt ? blocks.findIndex((b) => headingLevel(b) && textOf(b) === stopAt) : -1;
+  const searched = stop >= 0 ? blocks.slice(0, stop) : blocks;
+  const matches = searched
     .map((b, i) => ({ b, i }))
-    .filter(({ b }) => headingLevel(b) && isSameHeading(plain(b[b.type].rich_text).trim(), name));
+    .filter(({ b }) => headingLevel(b) && isSameHeading(textOf(b), name));
   if (matches.length !== 1) return { count: matches.length };
   const { b: heading, i: start } = matches[0];
   const level = headingLevel(heading);
