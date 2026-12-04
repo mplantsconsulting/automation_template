@@ -6,15 +6,21 @@ export const plain = (rich) => (rich || []).map((r) => r.plain_text).join("");
 // Notion は Markdown 記法を解釈しない。`#` を含む行をそのまま渡すと、
 // 見出しにならず `#` が本文へ残る。ブロック種別へ変換してから渡す。
 
-// **太字** と `コード` だけをインラインで扱う。
+// **太字** と `コード` と、ページメンション @{<pageId>|タイトル} だけをインラインで扱う。
+// メンションのタイトルは読みやすさのためだけにあり、Notion は今のページ名を表示する。
+const MENTION = /^@\{([0-9a-f-]{32,36})(?:\|[^}]*)?\}$/i;
+
 export function richText(text) {
   const parts = [];
-  const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|@\{[0-9a-f-]{32,36}(?:\|[^}]*)?\})/gi;
   let last = 0;
   for (const match of text.matchAll(pattern)) {
     if (match.index > last) parts.push({ text: { content: text.slice(last, match.index) } });
     const token = match[0];
-    if (token.startsWith("**")) {
+    const mention = token.match(MENTION);
+    if (mention) {
+      parts.push({ type: "mention", mention: { type: "page", page: { id: mention[1] } } });
+    } else if (token.startsWith("**")) {
       parts.push({ text: { content: token.slice(2, -2) }, annotations: { bold: true } });
     } else {
       parts.push({ text: { content: token.slice(1, -1) }, annotations: { code: true } });
@@ -23,7 +29,7 @@ export function richText(text) {
   }
   if (last < text.length) parts.push({ text: { content: text.slice(last) } });
   if (!parts.length) parts.push({ text: { content: text } });
-  return parts.map((p) => ({ ...p, text: { ...p.text, content: p.text.content.slice(0, 2000) } }));
+  return parts.map((p) => (p.text ? { ...p, text: { ...p.text, content: p.text.content.slice(0, 2000) } } : p));
 }
 
 const block = (type, payload) => ({ object: "block", type, [type]: payload });
@@ -112,10 +118,14 @@ export function bodyBlocks(text) {
   return blocks;
 }
 
-// 本文を読むときの、Markdown に近い形への変換。読むためだけの変換で、ページメンションは `@名前` になる。
+// 本文を読むときの、Markdown に近い形への変換。
+// ページメンションは @{<pageId>|タイトル} にし、そのまま body-section へ書き戻せるようにする。それ以外のメンションは `@名前` になる。
 export function richToMarkdown(rich) {
   return (rich || [])
     .map((r) => {
+      if (r.type === "mention" && r.mention?.type === "page") {
+        return `@{${r.mention.page.id}|${r.plain_text.replace(/[{}|]/g, "")}}`;
+      }
       if (r.type === "mention") return `@${r.plain_text}`;
       let text = r.plain_text;
       if (r.annotations?.code) text = `\`${text}\``;

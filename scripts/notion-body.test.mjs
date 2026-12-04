@@ -2,7 +2,7 @@
 // 実行: node --test scripts/
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bodyBlocks, findSection, isSameHeading, richToMarkdown } from "./notion-body.mjs";
+import { bodyBlocks, findSection, isSameHeading, richText, richToMarkdown } from "./notion-body.mjs";
 
 // Notion の API が返すブロックの形に合わせた最小の例。
 const rich = (text) => [{ type: "text", plain_text: text }];
@@ -73,6 +73,27 @@ test("ページメンションは @ 付きの名前にし、リンクにしな�
   const mention = [{ type: "mention", plain_text: "1-1. 取得処理", href: "https://www.notion.so/abc" }];
 
   assert.equal(richToMarkdown(mention), "@1-1. 取得処理");
+});
+
+test("ページへのメンションは @{pageId|タイトル} にし、書き戻せる形にする", () => {
+  const id = "0123456789abcdef0123456789abcdef";
+  const mention = [{ type: "mention", mention: { type: "page", page: { id } }, plain_text: "1-1. 取得{処理}|" }];
+
+  assert.equal(richToMarkdown(mention), `@{${id}|1-1. 取得処理}`);
+});
+
+test("@{pageId|タイトル} をページメンションに変え、前後の文字は残す", () => {
+  const id = "01234567-89ab-cdef-0123-456789abcdef";
+
+  assert.deepEqual(richText(`前 @{${id}|1-1. 取得処理} 後`), [
+    { text: { content: "前 " } },
+    { type: "mention", mention: { type: "page", page: { id } } },
+    { text: { content: " 後" } },
+  ]);
+});
+
+test("pageId の形でない @{...} はメンションにせず、文字のまま残す", () => {
+  assert.deepEqual(richText("@{abc|名前}"), [{ text: { content: "@{abc|名前}" } }]);
 });
 
 test("太字、コード、リンクを Markdown の記法に戻す", () => {
