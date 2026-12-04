@@ -9,7 +9,7 @@
 | [review.md](review.md) | PR をレビューするとき。観点の選び方、指摘の書き方、見た範囲 |
 | [source.md](source.md) | 実装するとき。構成、関数、設定、エラー、ログ、コメント |
 | [testing.md](testing.md) | テストを書くとき。対象、書き方、外部依存、運用 |
-| [docs.md](docs.md) | 文書を書くとき。Markdown、README、設計文書（`docs/`）、引き継ぎ |
+| [docs.md](docs.md) | 文書を書くとき。文章の書き方、Markdown、README、設計文書（`docs/`）、引き継ぎ |
 | [frontend.md](frontend.md) | 画面を作るとき。技術選定、部品、状態と外部接点、表示と操作、デザインと確認 |
 | [ci.md](ci.md) | CI を触るとき。Lint、Formatter、パイプライン |
 | [infra.md](infra.md) | クラウドの構成をコードで書くとき。構成管理、データ、権限、テスト、デプロイ |
