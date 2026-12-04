@@ -57,9 +57,10 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node scripts/notion.mjs:*)
 
 ### 登録する
 
-9. 承認を取ってから子タスクを登録する。
+9. 承認を取ってから、親を `進行中` にし、子タスクを登録する。`task-create` は、親が着手前のとき、子の名前が `N-M. ` で始まらないとき、N が親の番号と違うときに止まる。
 
    ```bash
+   node scripts/notion.mjs task-status $1 --status 進行中
    node scripts/notion.mjs task-create --project PJ-000 --parent $1 \
      --name "1-1. 保管先の接続実装" --kind 開発 --type "バック（外部連携）" --priority 高 --assignee me
    ```

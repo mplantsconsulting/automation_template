@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { compareAccess, normalizeId, ROLE_DATABASES } from "./notion-access.mjs";
 import { bodyBlocks, findSection, headingLevel, plain, richText, richToMarkdown } from "./notion-body.mjs";
-import { ME, matchNames, resolveMe } from "./notion-names.mjs";
+import { checkChildTiming, checkTaskName, ME, matchNames, resolveMe } from "./notion-names.mjs";
 import { isRetryable, MAX_ATTEMPTS, retryDelayMs } from "./notion-retry.mjs";
 
 const API = "https://api.notion.com/v1";
@@ -303,6 +303,8 @@ async function listChildren(blockId) {
   return results;
 }
 
+const PROJECT_SOURCE_HEADING = "案件資料（原文）";
+
 const kindOf = (reference) => (/^TSK-/i.test(reference || "") ? "task" : "project");
 
 // 既存の本文を消して書き直す。Markdown の変換を直したあとに使う。
@@ -421,7 +423,8 @@ async function bodySection(args) {
   const kind = kindOf(args._[0]);
   const page = await resolvePage(kind, args._[0]);
   const blocks = await listChildren(page.id);
-  const found = findSection(blocks, args.heading);
+  // プロジェクトの本文は、案件資料の原文より前だけを探す（rules/notion.md の「プロジェクト」）。
+  const found = findSection(blocks, args.heading, kind === "project" ? { stopAt: PROJECT_SOURCE_HEADING } : {});
   if (!found.count) fail(`見出し「${args.heading}」が本文に無い。body-get で見出しを確かめる。`);
   if (found.count > 1) fail(`見出し「${args.heading}」が ${found.count} か所にあり、どの節か決められない。`);
   const { heading, section } = found;
@@ -715,6 +718,15 @@ async function taskCreate(args) {
   if (args.parent && estimate !== undefined) fail("子タスクには見積を入れない。見積は親タスクにだけ入れる。");
   if (!args.parent && estimate === undefined) fail("親タスクには --estimate が必須。プロジェクトを作るときに親ごとに見積もる。");
 
+  // 名前の番号と、子を作る時期を確かめる（rules/notion.md の「タスク」）。新しく作るタスクだけに当てる。
+  const parentPage = args.parent ? await resolvePage("task", args.parent) : null;
+  const nameError = checkTaskName(args.name, parentPage ? titleOf(parentPage, "task") : null);
+  if (nameError) fail(nameError);
+  if (parentPage) {
+    const timingError = checkChildTiming(parentPage.properties?.ステータス?.status?.name);
+    if (timingError) fail(`${timingError}先に node scripts/notion.mjs task-status ${args.parent} --status 進行中 を実行する。`);
+  }
+
   const project = await resolvePage("project", args.project);
   const properties = {
     [TITLE.task]: { title: [{ text: { content: args.name } }] },
@@ -734,10 +746,7 @@ async function taskCreate(args) {
     properties.担当者 = { relation };
     assignees = titles;
   }
-  if (args.parent) {
-    const parent = await resolvePage("task", args.parent);
-    properties.親アイテム = { relation: [{ id: parent.id }] };
-  }
+  if (parentPage) properties.親アイテム = { relation: [{ id: parentPage.id }] };
 
   if (args["dry-run"]) {
     output({ dryRun: true, database: "タスク", project: summarize(project, "project"), assignees, properties });

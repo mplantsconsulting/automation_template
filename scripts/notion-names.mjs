@@ -30,3 +30,26 @@ export function matchNames(names, query) {
   });
   return { exact, candidates };
 }
+
+// 新しく作るタスクの名前を確かめる。親は「N. 」、子は「N-M. 」で始め、子の N は親の番号にそろえる。
+// 親の名前に番号が無い（昔からあるまとめのタスク）ときは、子の番号の形だけを確かめる。
+// 問題が無ければ null、あれば理由を返す。
+export function checkTaskName(name, parentName) {
+  const text = String(name).trim();
+  if (parentName === null || parentName === undefined) {
+    return /^\d+\. \S/.test(text) ? null : `親タスクの名前は「N. 機能のまとまり」の形にする（例: 1. データ取得）。指定値: ${text}`;
+  }
+  const child = text.match(/^(\d+)-(\d+)\. \S/);
+  if (!child) return `子タスクの名前は「N-M. 具体的な作業」の形にする（例: 1-1. 取得処理を作る）。指定値: ${text}`;
+  const parentNumber = String(parentName).trim().match(/^(\d+)\. /);
+  if (parentNumber && parentNumber[1] !== child[1]) {
+    return `子の番号 ${child[1]}-${child[2]} が、親の番号 ${parentNumber[1]} と合わない。`;
+  }
+  return null;
+}
+
+// 子タスクは、親に着手してから作る（rules/notion.md の「タスク」）。着手前の親なら理由を返す。
+const STARTED = ["進行中", "レビュー"];
+export function checkChildTiming(parentStatus) {
+  return STARTED.includes(parentStatus) ? null : `親が着手されていない（${parentStatus || "ステータスなし"}）。子タスクは親に着手するときに作る。`;
+}
