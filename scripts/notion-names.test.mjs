@@ -2,7 +2,7 @@
 // 実行: node --test scripts/
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkChildTiming, checkTaskName, matchNames, normalizeName, resolveMe } from "./notion-names.mjs";
+import { checkChildTiming, checkTaskName, findPropertyName, matchNames, normalizeName, resolveMe } from "./notion-names.mjs";
 
 test("me は、NOTION_ME があればその名前にする", () => {
   assert.equal(resolveMe("me", { envName: "山田太郎", gitName: "yamada" }), "山田太郎");
@@ -76,4 +76,15 @@ test("親が進行中かレビューなら子を作ってよい", () => {
 
 test("親が未着手なら子を作らせない", () => {
   assert.match(checkChildTiming("未着手"), /着手されていない/);
+});
+
+test("全角と半角の単位の違いを無視して列を探す", () => {
+  const names = ["自動化前月間作業時間（h）", "自動化後月間作業時間（ｈ）", "削減時間"];
+
+  assert.equal(findPropertyName(names, "自動化前月間作業時間"), "自動化前月間作業時間（h）");
+  assert.equal(findPropertyName(names, "自動化後月間作業時間"), "自動化後月間作業時間（ｈ）");
+});
+
+test("同じ名前の列が無ければ null を返し、似た名前の列に当てない", () => {
+  assert.equal(findPropertyName(["自動化前月間作業時間（h）"], "月間作業時間"), null);
 });
