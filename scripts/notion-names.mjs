@@ -53,3 +53,11 @@ const STARTED = ["進行中", "レビュー"];
 export function checkChildTiming(parentStatus) {
   return STARTED.includes(parentStatus) ? null : `親が着手されていない（${parentStatus || "ステータスなし"}）。子タスクは親に着手するときに作る。`;
 }
+
+// Notion の列の名前を、全角と半角、末尾の単位（（h））の違いを無視して探す。
+// 削減時間の列は「自動化前月間作業時間（h）」「自動化後月間作業時間（ｈ）」のように表記が揺れていて、
+// 名前を決め打ちすると、画面で名前を直したときに書き込めなくなるため。見つからなければ null を返す。
+export function findPropertyName(names, base) {
+  const key = (name) => String(name).normalize("NFKC").replace(/\s+/g, "").replace(/\(h\)$/i, "");
+  return names.find((name) => key(name) === key(base)) || null;
+}

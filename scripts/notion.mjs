@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { compareAccess, normalizeId, ROLE_DATABASES } from "./notion-access.mjs";
 import { bodyBlocks, findSection, headingLevel, plain, richText, richToMarkdown } from "./notion-body.mjs";
-import { checkChildTiming, checkTaskName, ME, matchNames, resolveMe } from "./notion-names.mjs";
+import { checkChildTiming, checkTaskName, findPropertyName, ME, matchNames, resolveMe } from "./notion-names.mjs";
 import { isRetryable, MAX_ATTEMPTS, retryDelayMs } from "./notion-retry.mjs";
 
 const API = "https://api.notion.com/v1";
@@ -518,6 +518,15 @@ function summarize(page, kind) {
 
 // ---- コマンド -----------------------------------------------------------
 
+// 削減時間の列の実際の名前。表記が揺れているので、決め打ちせずに探す（notion-names.mjs の findPropertyName）。
+function savingsPropertyNames(page) {
+  const names = Object.keys(page.properties || {});
+  const beforeName = findPropertyName(names, "自動化前月間作業時間");
+  const afterName = findPropertyName(names, "自動化後月間作業時間");
+  if (!beforeName || !afterName) fail("プロジェクトに「自動化前月間作業時間」「自動化後月間作業時間」の列が見つからない。reference/notion-workspace.md の列の名前を確かめる。");
+  return { beforeName, afterName };
+}
+
 // 削減時間の見積（rules/estimate.md）を、自動化の前と後の月の作業時間としてプロジェクトの列に入れる。
 // 削減時間と削減額は Notion の数式が出す。作るときは概算、完了後は先方の回答で置き換える。
 async function projectSavings(args) {
@@ -530,10 +539,11 @@ async function projectSavings(args) {
   if (after >= before && !isAnswer) fail(`自動化後（${after}）が自動化前（${before}）以上で、削減にならない。概算を見直す。完了後の先方の回答なら --answer を付ける。`);
   const warning = after >= before ? "先方の回答では削減が出ていない。理由を本文に残す。" : null;
   const page = await resolvePage("project", args._[0]);
-  const properties = { 自動化前月間作業時間: { number: before }, 自動化後月間作業時間: { number: after } };
+  const { beforeName, afterName } = savingsPropertyNames(page);
+  const properties = { [beforeName]: { number: before }, [afterName]: { number: after } };
   const previous = {
-    before: page.properties?.自動化前月間作業時間?.number ?? null,
-    after: page.properties?.自動化後月間作業時間?.number ?? null,
+    before: page.properties[beforeName]?.number ?? null,
+    after: page.properties[afterName]?.number ?? null,
   };
   if (args["dry-run"]) {
     output({ dryRun: true, ...summarize(page, "project"), answer: isAnswer, previous, properties, monthlyReductionHours: Math.round((before - after) * 10) / 10, ...(warning ? { warning } : {}) });
@@ -572,7 +582,7 @@ async function projectStatus(args) {
       actualTotalHours: round1(actual),
       actualPerEstimate: estimate ? Math.round((actual / estimate) * 100) / 100 : null,
     });
-    if (page.properties?.自動化後月間作業時間?.number == null) {
+    if (page.properties[savingsPropertyNames(page).afterName]?.number == null) {
       result.warning = "削減時間が入っていない。先方の回答を project-savings --answer で入れる。";
     }
   }
