@@ -51,7 +51,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node scripts/notion.mjs:*)
    - 子タスクの表（タスク名、工数区分、タスク種別、優先度、担当者、期日）と、親の見積工数。箇条書きの案から変えた点
    - 重複と過剰の確認の結果（比べた範囲、消した作業、見積の前後。見つからなければそう書く）
    - 書き直す親の本文の「進め方」「子タスク」「現在地」
-   - 見積を直す場合は、直した親の「見積」と、プロジェクトの本文の「工数」
+   - 見積を直す場合は、直した親の「見積」と、プロジェクトの本文の「見積」
 
    範囲を足すか、親の見積を直すかは利用者が決める。
 
@@ -79,7 +79,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node scripts/notion.mjs:*)
     node scripts/notion.mjs task-estimate TSK-000 --estimate 20
     node scripts/notion.mjs body-section TSK-000 --heading 見積 --md <見積のパス>
     node scripts/notion.mjs project-estimate PJ-000
-    node scripts/notion.mjs body-section PJ-000 --heading 工数 --md <工数のパス>
+    node scripts/notion.mjs body-section PJ-000 --heading 見積 --md <プロジェクトの見積のパス>
     ```
 
 12. 登録後、親と子の構造を報告し、次に `/pr TSK-000` を実行できることを伝える。

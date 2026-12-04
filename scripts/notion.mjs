@@ -303,6 +303,7 @@ async function listChildren(blockId) {
   return results;
 }
 
+// 今は原文を子ページに置くが、本文の末尾に原文を入れた古いプロジェクトのページのために残す。
 const PROJECT_SOURCE_HEADING = "案件資料（原文）";
 
 const kindOf = (reference) => (/^TSK-/i.test(reference || "") ? "task" : "project");
@@ -983,6 +984,33 @@ async function taskArchive(args) {
   output({ ...summarize(page, "task"), archived: true });
 }
 
+// ページの下に子ページを作る。案件資料の原文など長い資料を、本文から分けて置くために使う（rules/notion.md の「置き場所」）。
+// 本文から引けるよう、ページメンションの書き方（@{pageId|タイトル}）も返す。
+async function pageCreate(args) {
+  if (!args.title || args.title === true) fail("--title は必須。");
+  if (!args.md) fail("--md は必須。");
+  if (!fs.existsSync(args.md)) fail(`${args.md} が見つからない。`);
+
+  const kind = kindOf(args._[0]);
+  const parent = await resolvePage(kind, args._[0]);
+  const title = String(args.title);
+  const existing = (await listChildren(parent.id)).filter((b) => b.type === "child_page" && b.child_page.title === title);
+  if (existing.length) fail(`「${title}」の子ページは既にある。作らずに既存のものを使う: @{${existing[0].id}|${title}}`);
+
+  const blocks = bodyBlocks(fs.readFileSync(args.md, "utf8"));
+  if (args["dry-run"]) {
+    output({ dryRun: true, parent: summarize(parent, kind), title, addBlocks: blocks.length });
+    return;
+  }
+  const page = await notion("/pages", "POST", {
+    parent: { page_id: parent.id },
+    properties: { title: { title: [{ text: { content: title.slice(0, 2000) } }] } },
+    children: blocks.slice(0, 100),
+  });
+  if (blocks.length > 100) await appendBlocks(page.id, blocks.slice(100));
+  output({ pageId: page.id, url: page.url, title, mention: `@{${page.id}|${title}}`, addedBlocks: blocks.length });
+}
+
 // トークンが届く範囲を、区分に決めたデータベースと比べる（rules/notion.md の「権限と秘密情報」）。
 // 決めていない場所につながっているか、決めたデータベースに届かなければ、終了コード 1 で止まる。
 async function accessCheck(args) {
@@ -1083,6 +1111,7 @@ const COMMANDS = {
   "body-get": bodyGet,
   "body-section": bodySection,
   "access-check": accessCheck,
+  "page-create": pageCreate,
   members,
   clients,
 };
@@ -1123,6 +1152,8 @@ if (!command || !COMMANDS[command]) {
                  [--append] [--dry-run]
                  1 つの節だけを差し替える。--append なら節の末尾へ足す。ほかの節は触らない。
                  「現在地（日付）」のような括弧書き付きの見出しも、括弧の前の文字で選べる
+  page-create    <PJ-12|TSK-12> --title <タイトル> --md <中身のパス> [--dry-run]
+                 ページの下に子ページを作る。同じタイトルの子ページがあれば止まる
   access-check   [--role leader|staff|intern]
                  トークンが届く範囲を、区分に決めたデータベースと比べる。違えば終了コード 1
   members        [--query <氏名|me>]   在籍メンバーの一覧。--query なら一致と候補に分ける
