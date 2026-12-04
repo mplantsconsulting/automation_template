@@ -139,3 +139,21 @@ test("stopAt の見出しそのものは選べる", () => {
 
   assert.deepEqual(texts(found.section), ["原文"]);
 });
+
+test("[文字](URL) をリンクにし、前後の文字は残す", () => {
+  assert.deepEqual(richText("詳しくは [判定ロジック](https://github.com/o/r/blob/dev/a.md) にある"), [
+    { text: { content: "詳しくは " } },
+    { text: { content: "判定ロジック", link: { url: "https://github.com/o/r/blob/dev/a.md" } } },
+    { text: { content: " にある" } },
+  ]);
+});
+
+test("http で始まらない [文字](...) はリンクにせず、文字のまま残す", () => {
+  assert.deepEqual(richText("[注](参考)"), [{ text: { content: "[注](参考)" } }]);
+});
+
+test("body-get が書き出したリンクを書き戻すと、同じリンクになる", () => {
+  const parts = [{ type: "text", plain_text: "TSK-666", href: "https://app.notion.com/p/abc" }];
+
+  assert.deepEqual(richText(richToMarkdown(parts)), [{ text: { content: "TSK-666", link: { url: "https://app.notion.com/p/abc" } } }]);
+});

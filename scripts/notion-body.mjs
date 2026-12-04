@@ -6,19 +6,24 @@ export const plain = (rich) => (rich || []).map((r) => r.plain_text).join("");
 // Notion は Markdown 記法を解釈しない。`#` を含む行をそのまま渡すと、
 // 見出しにならず `#` が本文へ残る。ブロック種別へ変換してから渡す。
 
-// **太字** と `コード` と、ページメンション @{<pageId>|タイトル} だけをインラインで扱う。
+// **太字** と `コード` と、リンク [文字](URL) と、ページメンション @{<pageId>|タイトル} だけをインラインで扱う。
+// リンクは body-get が書き出す形と同じなので、読んだ本文を書き戻してもリンクが消えない。
 // メンションのタイトルは読みやすさのためだけにあり、Notion は今のページ名を表示する。
 const MENTION = /^@\{([0-9a-f-]{32,36})(?:\|[^}]*)?\}$/i;
+const LINK = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/;
 
 export function richText(text) {
   const parts = [];
-  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|@\{[0-9a-f-]{32,36}(?:\|[^}]*)?\})/gi;
+  const pattern = /(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*]+\*\*|`[^`]+`|@\{[0-9a-f-]{32,36}(?:\|[^}]*)?\})/gi;
   let last = 0;
   for (const match of text.matchAll(pattern)) {
     if (match.index > last) parts.push({ text: { content: text.slice(last, match.index) } });
     const token = match[0];
     const mention = token.match(MENTION);
-    if (mention) {
+    const link = token.match(LINK);
+    if (link) {
+      parts.push({ text: { content: link[1], link: { url: link[2] } } });
+    } else if (mention) {
       parts.push({ type: "mention", mention: { type: "page", page: { id: mention[1] } } });
     } else if (token.startsWith("**")) {
       parts.push({ text: { content: token.slice(2, -2) }, annotations: { bold: true } });
