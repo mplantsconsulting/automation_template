@@ -19,7 +19,7 @@ git clone https://github.com/mplantsconsulting/automation_template.git
 cd automation_template
 printf 'NOTION_TOKEN=%s\n' "$(pbpaste)" > ~/.notion.env && chmod 600 ~/.notion.env
 echo 'export NOTION_ENV_FILE=~/.notion.env' >> ~/.zshrc && source ~/.zshrc
-node scripts/notion.mjs access-check   # 止まらなければ準備完了
+node scripts/notion.mjs access-check   # エラーが出なければ準備完了。警告は小宮に伝える
 ```
 
 ## 使い方

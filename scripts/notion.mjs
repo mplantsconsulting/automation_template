@@ -1022,7 +1022,7 @@ async function pageCreate(args) {
 }
 
 // トークンが届く範囲を、区分に決めたデータベースと比べる（rules/notion.md の「権限と秘密情報」）。
-// 決めていない場所につながっているか、決めたデータベースに届かなければ、終了コード 1 で止まる。
+// 決めていない場所につながっているか、決めたデータベースに届かなければ、警告を出す。止めはしない。
 async function accessCheck(args) {
   // 今はどの区分も同じ範囲なので、省いたら社員用の範囲で確かめる。
   const role = requireChoice("--role", args.role, Object.keys(ROLE_DATABASES)) || "staff";
@@ -1064,8 +1064,13 @@ async function accessCheck(args) {
     missing: allowedKeys.filter((k) => missing.includes(DB[k])),
   };
   output(result);
-  if (result.unexpected.length || result.missing.length) {
-    fail("届く範囲が区分の決まりと違う。unexpected の接続を外すか、missing のデータベースにつなぐ。");
+  // 決まりと違っても止めない。ツールは動くので、警告を出して管理者に知らせるだけにする（rules/notion.md）。
+  // 決まったデータベースに届かないときは、そのデータベースを使うコマンドが 404 で止まることを添える。
+  if (result.unexpected.length) {
+    console.error(`警告: 区分に決めたデータベースの外にもつながっている（unexpected）。評価や給与のような一部の人だけが見るものが含まれていないかを確かめ、要らなければ管理者が接続を外す。`);
+  }
+  if (result.missing.length) {
+    console.error(`警告: 区分に決めたデータベースに届いていない（missing: ${result.missing.join(", ")}）。そのデータベースを使うコマンドは 404 で止まる。`);
   }
 }
 
@@ -1165,7 +1170,7 @@ if (!command || !COMMANDS[command]) {
   page-create    <PJ-12|TSK-12> --title <タイトル> --md <中身のパス> [--dry-run]
                  ページの下に子ページを作る。同じタイトルの子ページがあれば止まる
   access-check   [--role leader|staff|intern]
-                 トークンが届く範囲を、区分に決めたデータベースと比べる。違えば終了コード 1
+                 トークンが届く範囲を、区分に決めたデータベースと比べる。違えば警告を出す（止めない）
   members        [--query <氏名|me>]   在籍メンバーの一覧。--query なら一致と候補に分ける
   clients        [--query <会社名>]    クライアントの一覧。--query なら一致と候補に分ける
 
