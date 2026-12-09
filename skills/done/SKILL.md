@@ -4,9 +4,9 @@ argument-hint: <TSK-000 | タスク URL>
 allowed-tools: Read, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*), Bash(gh pr view:*)
 ---
 
-`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。
+`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
 
-タスク `$1` を完了にし、実績工数を入れる。子タスクなら、親の本文の「現在地」とステータスも直す。
+タスク `$0` を完了にし、実績工数を入れる。子タスクなら、親の本文の「現在地」とステータスも直す。
 
 実績の決まりは [rules/estimate.md](../../rules/estimate.md) の「実績」、親の本文の書き方は [rules/notion.md](../../rules/notion.md) の「親タスク」に従う。
 質問は手順 4 の 1 回にまとめ、Notion へは手順 5 の承認の後にだけ書き込む。
@@ -15,7 +15,7 @@ allowed-tools: Read, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*
 
 ### 状態を読む
 
-1. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-get $1` でタスクを読む。`children` が空でなければ子のある親、`parent` があれば子、どちらも無ければ子のない親として進める。
+1. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-get $0` でタスクを読む。`children` が空でなければ子のある親、`parent` があれば子、どちらも無ければ子のない親として進める。
 2. 既に `完了` で実績も入っている場合は、その値を示し、入れ直すかを手順 4 で聞く。
 
 ### マージを確かめる
@@ -44,7 +44,7 @@ allowed-tools: Read, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*
 6. タスクを完了にする。子のある親には `--actual` を付けない。
 
    ```bash
-   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-status $1 --status 完了 --actual <時間>
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-status $0 --status 完了 --actual <時間>
    ```
 
 7. 子タスクなら、親の「現在地」を差し替える。中身は一時ファイルに書き、見出しは含めない。

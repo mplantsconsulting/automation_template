@@ -738,7 +738,7 @@ async function taskCreate(args) {
   if (nameError) fail(nameError);
   if (parentPage) {
     const timingError = checkChildTiming(parentPage.properties?.ステータス?.status?.name);
-    if (timingError) fail(`${timingError}先に node scripts/notion.mjs task-status ${args.parent} --status 進行中 を実行する。`);
+    if (timingError) fail(`${timingError}先に notion.mjs task-status ${args.parent} --status 進行中 を実行する。`);
   }
 
   const project = await resolvePage("project", args.project);

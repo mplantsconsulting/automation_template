@@ -4,12 +4,12 @@ argument-hint: <親の TSK-000 | 親タスク URL> [案件資料のパス]
 allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*)
 ---
 
-`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。
+`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
 
-親タスク `$1` に着手するときに、本文の「子タスク」の箇条書きを見直し、子タスクの行として Notion に登録する。
+親タスク `$0` に着手するときに、本文の「子タスク」の箇条書きを見直し、子タスクの行として Notion に登録する。
 
 親タスク、見積、子タスクの案は `/ccg:start` で作ってある前提で進める。子タスクには見積を入れない。
-扱うのは `$1` の親 1 つだけにする。着手しない親の子は箇条書きのまま残す（[rules/notion.md](../../rules/notion.md) の「タスク」）。
+扱うのは `$0` の親 1 つだけにする。着手しない親の子は箇条書きのまま残す（[rules/notion.md](../../rules/notion.md) の「タスク」）。
 ルールは [rules/notion.md](../../rules/notion.md)、[rules/estimate.md](../../rules/estimate.md)、[rules/git.md](../../rules/git.md) に従う。
 
 子の名前は `N-M. 具体的な作業` にし、番号を親にそろえる（[rules/notion.md](../../rules/notion.md) の「タスク」）。
@@ -18,15 +18,15 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/
 
 ### 現状を読む
 
-1. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-get $1` で親を取得する。次のどれかに当たれば、その場で止めて理由を伝える。
+1. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-get $0` で親を取得する。次のどれかに当たれば、その場で止めて理由を伝える。
 
-   - `parent` がある（`$1` が子タスク）
+   - `parent` がある（`$0` が子タスク）
    - `estimateHours` が空。先に `/ccg:start` の「往復 4」を行うよう伝える
    - `children` が空でない（子タスクの行が既にある）。足したい子があるなら、1 件ずつ `task-create` で足すよう伝える
 
 2. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-get <task-get の project の番号>` で、同じプロジェクトの親と子を取得する。`parent` が子の親の番号を示す。
-3. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-get $1` で親の本文を読む。「目的」「見積」「子タスク」の箇条書きを確かめる。
-4. 重複を比べるため、他の親の本文も `body-get` で読む。`$2` があればその資料も、なければプロジェクトの本文の「要件の概要」を読む。
+3. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-get $0` で親の本文を読む。「目的」「見積」「子タスク」の箇条書きを確かめる。
+4. 重複を比べるため、他の親の本文も `body-get` で読む。`$1` があればその資料も、なければプロジェクトの本文の「要件の概要」を読む。
 
 ### 子タスクの案を見直す
 
@@ -41,7 +41,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/
    | 項目 | 引数 | 既定 |
    | --- | --- | --- |
    | タスク名 | `--name` | `N-M. ` で始める。動詞で終える |
-   | 親タスク | `--parent` | 必須。`$1` |
+   | 親タスク | `--parent` | 必須。`$0` |
    | 工数区分 | `--kind` | 開発 / PM |
    | タスク種別 | `--type` | 推奨。[reference/estimate-baseline.md](../../reference/estimate-baseline.md) の種別から 1 つ選ぶ。修正系の付け方は [rules/estimate.md](../../rules/estimate.md) の「種別の振り分け」に従う。迷う場合は省く |
    | 優先度 | `--priority` | 高 / 中 / 低 |
@@ -62,20 +62,20 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/
 9. 承認を取ってから、親を `進行中` にし、子タスクを登録する。`task-create` は、親が着手前のとき、子の名前が `N-M. ` で始まらないとき、N が親の番号と違うときに止まる。
 
    ```bash
-   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-status $1 --status 進行中
-   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-create --project PJ-000 --parent $1 \
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-status $0 --status 進行中
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-create --project PJ-000 --parent $0 \
      --name "1-1. 保管先の接続実装" --kind 開発 --type "バック（外部連携）" --priority 高 --assignee me
    ```
 
 10. 親の本文の「進め方」「子タスク」「現在地」を書き直す。「子タスク」は箇条書きを消し、作った子をページメンションで並べる。書く内容は [rules/notion.md](../../rules/notion.md) の「親タスク」に従う。他の節を消さないよう、節ごとに `body-section` で書き換える。
 
     ```bash
-    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section $1 --heading 進め方 --md <進め方のパス>
-    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section $1 --heading 子タスク --md <子タスクのパス>
-    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section $1 --heading 現在地 --new-heading "現在地（<今日の日付>）" --md <現在地のパス>
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section $0 --heading 進め方 --md <進め方のパス>
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section $0 --heading 子タスク --md <子タスクのパス>
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section $0 --heading 現在地 --new-heading "現在地（<今日の日付>）" --md <現在地のパス>
     ```
 
-11. 手順 6 で見積を直した場合は、同じ日に次をすべて直す（[rules/notion.md](../../rules/notion.md) の「見積と実績の入れ先」）。直した親が `$1` 以外なら、その親の「目的」と「子タスク」も直す。
+11. 手順 6 で見積を直した場合は、同じ日に次をすべて直す（[rules/notion.md](../../rules/notion.md) の「見積と実績の入れ先」）。直した親が `$0` 以外なら、その親の「目的」と「子タスク」も直す。
 
     ```bash
     node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-estimate TSK-000 --estimate 20

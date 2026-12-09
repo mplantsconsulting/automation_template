@@ -54,3 +54,10 @@ test("PLUGIN_ID は plugin.json と marketplace.json の名前と合う", () => 
   const market = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin/marketplace.json"), "utf8"));
   assert.equal(PLUGIN_ID, `${plugin.name}@${market.name}`);
 });
+
+test("案件に写す templates/claude-settings.json は、このプラグインを有効にする", () => {
+  const settings = JSON.parse(fs.readFileSync(path.join(ROOT, "templates/claude-settings.json"), "utf8"));
+  const market = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin/marketplace.json"), "utf8"));
+  assert.equal(settings.enabledPlugins[PLUGIN_ID], true);
+  assert.ok(settings.extraKnownMarketplaces[market.name], "置き場の名前が marketplace.json と合わない");
+});

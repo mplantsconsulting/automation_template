@@ -34,7 +34,8 @@ AWS のアーキテクチャを設計、レビュー、実装するときは [aw
 - ルールの形式は [rules/_template.md](rules/_template.md) に合わせる。テーマごとに節を作り、その中を強度で分ける。
 - 言語やフレームワークに依存しない内容にする。特定のツールは推奨か例として示す。
 - 変わりやすい一覧は `rules/` ではなく [reference/](reference/) に置く。
-- ルール、コマンド（`skills/`）、`scripts/` はプラグイン `ccg` として配る。`main` にマージした時点で、全員の全案件に届く。プラグインの版番号（`version`）は書かない。書くと、上げ忘れたときに届かなくなる。
+- このリポジトリ全体をプラグイン `ccg` として配る（ルール、`reference/`、`aws/`、`templates/`、コマンドの `skills/`、`scripts/`）。`main` にマージした変更は、自動更新を有効にした人に次の起動から届く。プラグインの版番号（`version`）は書かない。書くと、上げ忘れたときに届かなくなる。
+- 手元の変更をプラグインとして試すときは、`claude --plugin-dir <このリポジトリのパス>` で起動する。手元のフォルダを置き場として足さない（`/plugin marketplace add <手元のパス>`）。git に入れていない `.env` まで、トークンごとプラグインのキャッシュへ写る。
 - 変更の経緯は PR に書く。変更は PR の一覧とコミットの履歴で追う。
 - 見積の種別を変えたら、[reference/estimate-baseline.md](reference/estimate-baseline.md)、Notion のタスク種別の選択肢、`scripts/notion.mjs` の `TASK_TYPE` を同じ日に直す。
 - Notion のトークンの区分か、区分ごとにつなぐデータベースを変えたら、[reference/notion-workspace.md](reference/notion-workspace.md)、`scripts/notion-access.mjs` の `ROLE_DATABASES`、Notion の接続を同じ日に直す。

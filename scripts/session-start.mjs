@@ -58,11 +58,7 @@ export function main(env = process.env) {
   return guidance(pluginRoot);
 }
 
+// 失敗しても SessionStart はセッションの開始を止めない。エラーは握りつぶさず、そのまま出す。
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  // 案内が出せなくても、セッションの開始は止めない。
-  try {
-    process.stdout.write(main());
-  } catch {
-    // 何も出さない
-  }
+  process.stdout.write(main());
 }

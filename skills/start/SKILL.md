@@ -4,9 +4,9 @@ argument-hint: <案件資料のパス> [クライアント名]
 allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*)
 ---
 
-`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。
+`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
 
-案件資料 `$1` から、Notion のプロジェクトを 1 件作り、削減時間を見積もり、親タスクの目的を書いてから見積を入れる。子タスクは行を作らず、親の本文に箇条書きの案として書く。
+案件資料 `$0` から、Notion のプロジェクトを 1 件作り、削減時間を見積もり、親タスクの目的を書いてから見積を入れる。子タスクは行を作らず、親の本文に箇条書きの案として書く。
 
 一気に作らず、利用者と 4 往復して進める。1 往復で扱うテーマは 1 つにし、AI が出すものを見せてから、質問はその往復の中で 1 回にまとめて聞く。Notion へ書き込むのは、往復 2 と 4 の承認の後だけにする。
 
@@ -25,15 +25,15 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/
 
 ## 始める前に
 
-- `$1` が省略された場合は、リポジトリ内の要件定義や提案資料を探して候補を示し、どれを使うか聞く。これは往復 1 の前に済ませる。
-- 要件定義が貼り付けで渡された場合は、内容を一時ファイルに保存し、そのパスを `$1` として使う。このファイルは automation_template にコミットしない。
+- `$0` が省略された場合は、リポジトリ内の要件定義や提案資料を探して候補を示し、どれを使うか聞く。これは往復 1 の前に済ませる。
+- 要件定義が貼り付けで渡された場合は、内容を一時ファイルに保存し、そのパスを `$0` として使う。このファイルは automation_template にコミットしない。
 - 案件のプロジェクトが Notion に既にある場合（利用者が `PJ-000` を示したとき、`project-create` が同名で止まったとき）は、プロジェクトを作らない。往復 1 で `project-get` と `body-get` も読み、往復 2 は本文に足りない見出しと削減時間だけを扱う。既存のタスクは、見積が無くても、そのまま親（または子）として扱う。名前や構成を直したいときは、利用者に聞いてから直す。往復 3 では、既存の親と重ならない親だけを足し、番号は既存の続きから振る。
 
 ## 往復 1. 要件の理解
 
 AI の理解を先に書いて見せ、ずれと抜けを利用者に直してもらう。
 
-1. `$1` を読む。
+1. `$0` を読む。
 2. 次の見出しごとに、資料をどう理解したかを短くまとめる。資料に書かれていない見出しは「記載なし」と書く。
 
    | 見出し | まとめる内容 |
@@ -74,7 +74,7 @@ AI の理解を先に書いて見せ、ずれと抜けを利用者に直して�
    | 項目 | 引数 | 補足 |
    | --- | --- | --- |
    | プロジェクト名 | `--name` | 資料の表題ではなく、案件を識別できる名前にする |
-   | クライアント | `--client` | `$2` があれば優先する |
+   | クライアント | `--client` | `$1` があれば優先する |
    | PM | `--pm` | |
    | 開発担当 | `--dev` | 複数はカンマ区切り |
    | レビュワー | `--reviewer` | 任意 |
@@ -127,7 +127,7 @@ AI の理解を先に書いて見せ、ずれと抜けを利用者に直して�
     ```bash
     node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-create ...                 # 手順 9 から --dry-run を外す
     node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-savings PJ-000 --before 46 --after 9
-    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs page-create PJ-000 --title "案件資料（原文）" --md $1
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs page-create PJ-000 --title "案件資料（原文）" --md $0
     node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section PJ-000 --heading 資料 --md <「- 案件資料（原文）：<page-create が返す mention>」のパス>
     ```
 

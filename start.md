@@ -19,7 +19,7 @@
 
 2. 入力を受け取るまで、ファイルの調査もコマンドの実行もしない。
 3. 入力を受け取ったら、「全体の流れ」の順に 1 ステップずつ進め、各ステップの終わりに結果を示して次へ進んでよいか確認する。手順 2 と 3 は `/ccg:start` が 4 往復で続けて進める。
-4. `/ccg:start` のようなコマンドが使えない環境（Codex など）では、automation_template の `skills/` にある同じ名前の `SKILL.md` を開き、その手順どおりに進める。`/ccg:start` の手順は `skills/start/SKILL.md` で、このファイル（ルートの start.md）とは別のもの。
+4. `/ccg:start` のようなコマンドが使えない環境（Codex など）では、automation_template の `skills/` にある同じ名前の `SKILL.md` を開き、その手順どおりに進める。`/ccg:start` の手順は `skills/start/SKILL.md` で、このファイル（ルートの start.md）とは別のもの。手順の中の `${CLAUDE_PLUGIN_ROOT}` は automation_template の場所と、`$0`、`$1` はコマンドの 1 番目、2 番目の引数と読み替える。
 5. 手順 4 までは automation_template の中で実行し、手順 5 以降は案件のリポジトリへ移って実行する。
 
 ## 全体の流れ
@@ -187,6 +187,15 @@
 手順は [done](skills/done/SKILL.md) と [finish](skills/finish/SKILL.md) にあります。
 
 ## つまずきやすいところ
+
+### プラグイン
+
+| 症状 | 理由と対処 |
+| --- | --- |
+| `/ccg:start` などが `Unknown command` になる | プラグイン `ccg` を入れていない。README の「準備」で入れる。入れた直後なら `/reload-plugins` を打つ |
+| `/start` が `Unknown command` になる | プラグインのコマンドは `/ccg:start` のように `ccg:` を付けて呼ぶ |
+| 案件のリポジトリで、会話の始めに「社内ルール（プラグイン ccg）」の案内が出ない | `.claude/settings.json` で `ccg@ccg` を有効にしていないか、起動したときにフォルダを信頼していない。README の「`/ccg:repo` を使わずに作ったリポジトリには」の手順で設定を入れ、Claude Code を起動し直す |
+| automation_template を直したのに、古い手順やルールのまま動く | 自動更新を有効にしていないか、`gh auth setup-git` を済ませていないため、裏の更新が黙って失敗している。README の「準備」の最後の段落を確かめ、`/plugin marketplace update ccg` を打つ |
 
 ### Notion
 

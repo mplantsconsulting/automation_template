@@ -23,7 +23,7 @@
 共通ルールに従う。共通ルールはプラグイン ccg の中にあり、このリポジトリには写していない。
 
 - Claude Code：会話の始めに、プラグインがルールの場所を伝える。届かなければ、automation_template の README の「準備」でプラグインを入れる。
-- ほかの AI（Codex など）：automation_template を手元に clone し、その `rules/README.md` から読む。
+- ほかの AI（Codex など）：automation_template を手元に clone し、その `rules/README.md` から読む。コマンドの手順（`skills/<名前>/SKILL.md`）の中の `${CLAUDE_PLUGIN_ROOT}` は、clone した場所と読み替える。
 
 このプロジェクト固有のルールは以下。
 
