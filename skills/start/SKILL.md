@@ -1,8 +1,10 @@
 ---
 description: 案件資料の Markdown から、利用者と 4 往復して、Notion のプロジェクト、削減時間、親タスクと見積、子タスクの案を作る
 argument-hint: <案件資料のパス> [クライアント名]
-allowed-tools: Read, Glob, Grep, Write, Bash(node scripts/notion.mjs:*)
+allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*)
 ---
+
+`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。
 
 案件資料 `$1` から、Notion のプロジェクトを 1 件作り、削減時間を見積もり、親タスクの目的を書いてから見積を入れる。子タスクは行を作らず、親の本文に箇条書きの案として書く。
 
@@ -17,7 +19,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node scripts/notion.mjs:*)
 | 3 | 親タスクと目的 | なし |
 | 4 | 見積と子タスクの案 | 親タスク（子タスクの案を含む本文）、予想開発時間、プロジェクトの本文の「見積」 |
 
-**このコマンドでは子タスクの行を作らない。** 子は着手までに変わりうるので、親に着手するときに `/split` で行にする（[rules/notion.md](../../rules/notion.md) の「タスク」）。
+**このコマンドでは子タスクの行を作らない。** 子は着手までに変わりうるので、親に着手するときに `/ccg:split` で行にする（[rules/notion.md](../../rules/notion.md) の「タスク」）。
 
 ルールは [rules/notion.md](../../rules/notion.md) に従う。見積と削減時間の決め方は [rules/estimate.md](../../rules/estimate.md)、種別と基準の値は [reference/estimate-baseline.md](../../reference/estimate-baseline.md) にある。必ず埋める項目は [reference/notion-workspace.md](../../reference/notion-workspace.md) の「各データベースの使い分け」にある。
 
@@ -50,8 +52,8 @@ AI の理解を先に書いて見せ、ずれと抜けを利用者に直して�
 3. 会社名と担当者（PM、開発担当、レビュワー）の名前を資料から拾い、Notion の登録と照らし合わせる。担当者が資料に無ければ、AI を操作している人（`me`）を候補にする。
 
    ```bash
-   node scripts/notion.mjs clients --query "<会社名>"
-   node scripts/notion.mjs members --query "<氏名>"     # 自分なら --query me
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs clients --query "<会社名>"
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs members --query "<氏名>"     # 自分なら --query me
    ```
 
    名前ごとに、`exact` の 1 件、`candidates` の候補、見つからない、のどれかを表にする。候補が複数あるもの、見つからないものは、近い名前に推測で紐付けない。見つからない会社は、Notion の画面でクライアントを登録してもらってから往復 2 へ進む。
@@ -113,7 +115,7 @@ AI の理解を先に書いて見せ、ずれと抜けを利用者に直して�
 9. `--dry-run` で作られる内容を出す。出力の `linked` に、紐付く先のクライアントと担当者が名前で出る。往復 1 で確かめた名前と違えば、書き込まずに直す。
 
    ```bash
-   node scripts/notion.mjs project-create \
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-create \
      --name "<プロジェクト名>" --client "<会社名>" --pm "<氏名>" --dev "<氏名>" \
      --start 2026-10-01 --due 2026-12-31 --priority 中 --kind ショット \
      --md <手順 8 の本文のパス> --dry-run
@@ -123,10 +125,10 @@ AI の理解を先に書いて見せ、ずれと抜けを利用者に直して�
 11. **利用者の承認を取ってから**書き込む。Notion は共有ワークスペースであり、作成後の取り消しに手間がかかる。
 
     ```bash
-    node scripts/notion.mjs project-create ...                 # 手順 9 から --dry-run を外す
-    node scripts/notion.mjs project-savings PJ-000 --before 46 --after 9
-    node scripts/notion.mjs page-create PJ-000 --title "案件資料（原文）" --md $1
-    node scripts/notion.mjs body-section PJ-000 --heading 資料 --md <「- 案件資料（原文）：<page-create が返す mention>」のパス>
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-create ...                 # 手順 9 から --dry-run を外す
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-savings PJ-000 --before 46 --after 9
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs page-create PJ-000 --title "案件資料（原文）" --md $1
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section PJ-000 --heading 資料 --md <「- 案件資料（原文）：<page-create が返す mention>」のパス>
     ```
 
     案件資料は、本文に入れず子ページにする（rules/notion.md の「プロジェクト」）。
@@ -159,14 +161,14 @@ AI の理解を先に書いて見せ、ずれと抜けを利用者に直して�
 21. **利用者の承認を取ってから**書き込む。親ごとに、親タスクを見積と一緒に作り、本文にすべての見出しを書く。「子タスク」は手順 18 の箇条書き、「現在地」は今日の日付で「未着手。子タスクは案の段階」とする。見出しと書く内容は [rules/notion.md](../../rules/notion.md) の「親タスク」に従う。担当者は、利用者がほかの人を指定しない限り `me` にする。**子タスクの行は作らない。** 最後に、親の見積の合計を `予想開発時間` に入れ、プロジェクトの本文の「見積」を書く。
 
     ```bash
-    node scripts/notion.mjs task-create --project PJ-000 --name "1. データ取得・投入基盤構築" \
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-create --project PJ-000 --name "1. データ取得・投入基盤構築" \
       --estimate 24 --kind 開発 --priority 高 --assignee me
-    node scripts/notion.mjs body-set TSK-000 --md <本文のパス>
-    node scripts/notion.mjs project-estimate PJ-000
-    node scripts/notion.mjs body-section PJ-000 --heading 見積 --md <「見積」の中身のパス>
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-set TSK-000 --md <本文のパス>
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-estimate PJ-000
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section PJ-000 --heading 見積 --md <「見積」の中身のパス>
     ```
 
-22. プロジェクトと親タスクの番号、見積の平均と 85% の値を報告し、先方に伝えるときは 85% の値を使うよう添える。そのうえで、親に着手するときに `/split TSK-000`（親の番号）で子タスクの行を作ることを伝える。
+22. プロジェクトと親タスクの番号、見積の平均と 85% の値を報告し、先方に伝えるときは 85% の値を使うよう添える。そのうえで、親に着手するときに `/ccg:split TSK-000`（親の番号）で子タスクの行を作ることを伝える。
 
 ## 注意
 

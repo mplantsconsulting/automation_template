@@ -1,6 +1,6 @@
 # automation_template
 
-案件を同じ進め方で回すための、Claude Code のコマンドと社内ルールです。中心は、案件資料から Notion のプロジェクトと見積を作る `/start` と、PR を社内ルールに沿ってレビューする `/inspect` です。
+案件を同じ進め方で回すための、Claude Code のコマンドと社内ルールです。中心は、案件資料から Notion のプロジェクトと見積を作る `/ccg:start` と、PR を社内ルールに沿ってレビューする `/ccg:inspect` です。
 
 問い合わせは小宮まで。
 
@@ -28,15 +28,15 @@ node scripts/notion.mjs access-check   # エラーが出なければ準備完了
 
 | コマンド | 使う場面 | 実行する場所 |
 | --- | --- | --- |
-| `/start <案件資料のパス>` | 案件資料から、Notion のプロジェクト（要件の概要、工数、マイルストーン）、削減時間、親タスクと見積、子タスクの案を、AI と 4 往復して作る | automation_template |
-| `/inspect [PR 番号]` | PR を社内ルールに沿って漏れなくレビューする。読むだけで書き換えない。直すときは「解決して」と頼む | 案件のリポジトリ、automation_template |
-| `/pr <TSK-000>` | タスクを実装して PR を出す。AI はマージしない | 案件のリポジトリ |
-| `/done <TSK-000>` | マージしたタスクを閉じる。実績工数（待ち時間を除く）を聞かれる | 案件のリポジトリ |
-| `/split <TSK-000>` | 着手する親タスクの子タスクの案を見直し、PR 1 本ずつの子タスクとして作る | 案件のリポジトリ |
-| `/repo <PJ-000> <名前>` | 案件のリポジトリを作り、ルールとコマンドを写す | automation_template |
-| `/finish <PJ-000>` | プロジェクトを完了にし、削減時間を先方の回答で置き換える | 案件のリポジトリ |
+| `/ccg:start <案件資料のパス>` | 案件資料から、Notion のプロジェクト（要件の概要、工数、マイルストーン）、削減時間、親タスクと見積、子タスクの案を、AI と 4 往復して作る | automation_template |
+| `/ccg:inspect [PR 番号]` | PR を社内ルールに沿って漏れなくレビューする。読むだけで書き換えない。直すときは「解決して」と頼む | 案件のリポジトリ、automation_template |
+| `/ccg:pr <TSK-000>` | タスクを実装して PR を出す。AI はマージしない | 案件のリポジトリ |
+| `/ccg:done <TSK-000>` | マージしたタスクを閉じる。実績工数（待ち時間を除く）を聞かれる | 案件のリポジトリ |
+| `/ccg:split <TSK-000>` | 着手する親タスクの子タスクの案を見直し、PR 1 本ずつの子タスクとして作る | 案件のリポジトリ |
+| `/ccg:repo <PJ-000> <名前>` | 案件のリポジトリを作り、ルールとコマンドを写す | automation_template |
+| `/ccg:finish <PJ-000>` | プロジェクトを完了にし、削減時間を先方の回答で置き換える | 案件のリポジトリ |
 
-各コマンドの手順は [.claude/commands/](.claude/commands/) にあります。Codex など `/` が使えない AI には、同じ名前のファイルを開いて進めるよう頼んでください。`/repo` を使わずに作ったリポジトリには、[`/repo` の手順](.claude/commands/repo.md)の「写すものを決める」の表にあるものを写してください。つまずいたときは、[start.md](start.md) の「つまずきやすいところ」を見てください。
+各コマンドの手順は [skills/](skills/) の `<名前>/SKILL.md` にあります。Codex など `/` が使えない AI には、automation_template を手元に clone し、同じ名前のファイルを開いて進めるよう頼んでください。`/ccg:repo` を使わずに作ったリポジトリには、[`/ccg:repo` の手順](skills/repo/SKILL.md)の「写すものを決める」の表にあるものを写してください。つまずいたときは、[start.md](start.md) の「つまずきやすいところ」を見てください。
 
 ## ルールと構成
 
@@ -47,7 +47,7 @@ node scripts/notion.mjs access-check   # エラーが出なければ準備完了
 | [aws/](aws/) | AWS の設計手順と統制。入口は [aws/AGENTS.md](aws/AGENTS.md) |
 | [reference/](reference/) | Notion の構成、見積の基準 |
 | [templates/](templates/) | PR と Issue のテンプレート、README と CLAUDE.md の雛形、設計文書（`docs/`）の雛形 |
-| [.claude/commands/](.claude/commands/) | コマンドの手順 |
+| [skills/](skills/) | コマンドの手順。プラグイン `ccg` として配る |
 | [scripts/](scripts/) | Notion を読み書きする CLI とテスト |
 
 ## このリポジトリを直すとき

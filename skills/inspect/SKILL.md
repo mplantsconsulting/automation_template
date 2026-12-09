@@ -4,6 +4,8 @@ argument-hint: <PR 番号 | 省略時は今のブランチの差分>
 allowed-tools: Read, Glob, Grep, Bash(git diff:*), Bash(git log:*), Bash(git fetch:*), Bash(git show:*), Bash(git grep:*), Bash(git branch:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh repo view:*)
 ---
 
+`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。
+
 PR `$1` をレビューする。観点の選び方、指摘の書き方、PR への書き込み、見た範囲の示し方は [rules/review.md](../../rules/review.md) に従う。
 
 レビューでは読むだけにする。コードもファイルも直さず、PR へのコメントも、利用者に頼まれるまで書かない。

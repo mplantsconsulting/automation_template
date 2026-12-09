@@ -1,8 +1,10 @@
 ---
 description: 案件のリポジトリを GitHub に作り、共通ルールとテンプレートを写して、Notion のプロジェクトへ紐付ける
 argument-hint: <PJ-000 | プロジェクト URL> <リポジトリ名>
-allowed-tools: Read, Glob, Write, Bash(node scripts/notion.mjs:*), Bash(gh repo view:*), Bash(gh repo create:*), Bash(gh repo edit:*), Bash(git:*), Bash(mkdir:*), Bash(cp:*), Bash(ls:*)
+allowed-tools: Read, Glob, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*), Bash(gh repo view:*), Bash(gh repo create:*), Bash(gh repo edit:*), Bash(git:*), Bash(mkdir:*), Bash(cp:*), Bash(ls:*)
 ---
+
+`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。
 
 プロジェクト `$1` のリポジトリ `$2` を作る。automation_template の共通ルールとテンプレートを写し、`dev` を既定のブランチにして、Notion のリポジトリに登録する。
 
@@ -13,7 +15,7 @@ allowed-tools: Read, Glob, Write, Bash(node scripts/notion.mjs:*), Bash(gh repo 
 
 ### 確かめる
 
-1. `node scripts/notion.mjs project-get $1` でプロジェクトを確かめる。
+1. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-get $1` でプロジェクトを確かめる。
 2. 作る先の組織は、automation_template と同じにする。`gh repo view --json owner -q .owner.login` で調べ、決め打ちしない。
 3. 同じ名前のリポジトリが無いことを `gh repo view <組織>/$2` で確かめる。あれば止めて、既存のものを紐付けるだけにするかを聞く。
 4. 手元の作業場所は、automation_template と同じ階層の `../$2` にする。既にあって空でなければ止める。空なら、そのまま使う。automation_template の中には作らない。
@@ -73,13 +75,13 @@ allowed-tools: Read, Glob, Write, Bash(node scripts/notion.mjs:*), Bash(gh repo 
 10. Notion に登録し、プロジェクトへ紐付ける。
 
     ```bash
-    node scripts/notion.mjs repo-create --full <組織>/$2 --project $1 \
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs repo-create --full <組織>/$2 --project $1 \
       --url https://github.com/<組織>/$2 --visibility private --branch dev
     ```
 
 ### 報告する
 
-11. リポジトリの URL、手元の場所、Notion の行を報告する。`CLAUDE.md`、`README.md`、`docs/` の「(記入)」が残っていることを伝え、次は `../$2` へ移り、親タスクに着手するときに `/split TSK-000`（親の番号）で子タスクを作れることを伝える。以降の作業は案件のリポジトリで行い、automation_template に案件のコードを置かない。
+11. リポジトリの URL、手元の場所、Notion の行を報告する。`CLAUDE.md`、`README.md`、`docs/` の「(記入)」が残っていることを伝え、次は `../$2` へ移り、親タスクに着手するときに `/ccg:split TSK-000`（親の番号）で子タスクを作れることを伝える。以降の作業は案件のリポジトリで行い、automation_template に案件のコードを置かない。
 
 ## 注意
 

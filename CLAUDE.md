@@ -6,7 +6,7 @@
 
 ## 案件を始めるとき
 
-利用者から「start.md を読んで」と言われたら、ルートの [start.md](start.md) を開き（`.claude/commands/start.md` ではない）、
+利用者から「start.md を読んで」と言われたら、ルートの [start.md](start.md) を開き（`skills/start/SKILL.md` ではない）、
 その中の「このファイルを読んだ AI への指示」に従ってください。
 最初にすることはそこに書いてあります。ここには写しません。
 
@@ -18,7 +18,7 @@
 - 案件のコードをこのリポジトリに置かない。リポジトリを作ったら、以降はそちらで作業する。
 - `NOTION_TOKEN` をログや CI へ出さず、人に渡さない。配るトークンでも売上や契約単価の列を読め、管理者のトークンは給与を含むページへ届く。
 - ブランチ保護は設定しない。理由は [rules/git.md](rules/git.md) にある。
-- レビューを頼まれたら [rules/review.md](rules/review.md) に従う。Claude Code では `/inspect` を使う。
+- レビューを頼まれたら [rules/review.md](rules/review.md) に従う。Claude Code では `/ccg:inspect` を使う。
 
 ## ルール
 

@@ -1,0 +1,5 @@
+{
+  "name": "ccg",
+  "description": "案件を同じ進め方で回すためのコマンド、社内ルール、Notion を読み書きする CLI",
+  "author": { "name": "mplantsconsulting" }
+}
