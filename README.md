@@ -48,7 +48,19 @@ gh auth setup-git                      # プラグインを裏で自動更新す
 
 ルール、コマンド、Notion の CLI は案件のリポジトリに写しません。案件のリポジトリで Claude Code を起動すると、プラグインが会話の始めにルールの場所を伝えます。伝えるのは、`.claude/settings.json` で `ccg@ccg` を有効にしたリポジトリ（`/ccg:repo` で作ったもの）だけです。
 
-各コマンドの手順は [skills/](skills/) の `<名前>/SKILL.md` にあります。Codex など `/` が使えない AI には、automation_template を手元に clone し、同じ名前のファイルを開いて進めるよう頼んでください。`/ccg:repo` を使わずに作ったリポジトリと、ルールを写していた頃のリポジトリには、[`/ccg:repo` の手順](skills/repo/SKILL.md)の「写すものを決める」の表にある `.claude/settings.json` を入れてください。写してあった `rules/`、`reference/`、`.claude/commands/`、`scripts/` は消して構いません。つまずいたときは、[start.md](start.md) の「つまずきやすいところ」を見てください。
+各コマンドの手順は [skills/](skills/) の `<名前>/SKILL.md` にあります。Codex など `/` が使えない AI には、automation_template を手元に clone し、同じ名前のファイルを開いて進めるよう頼んでください。`/ccg:repo` を使わずに作ったリポジトリには、[templates/claude-settings.json](templates/claude-settings.json) を `.claude/settings.json` として入れてください。ルールを写していた頃のリポジトリは、下の「ルールを写していたリポジトリを移す」に沿って移します。つまずいたときは、[start.md](start.md) の「つまずきやすいところ」を見てください。
+
+## ルールを写していたリポジトリを移す
+
+以前の `/repo` は、ルール、コマンド、`notion.mjs` を案件のリポジトリに写していました。写したものは automation_template を直しても届かないので、プラグインから読む形に移します。Claude Code に「automation_template の README の『ルールを写していたリポジトリを移す』に沿って移して」と頼めば、この手順で進みます。
+
+1. `dev` から作業ブランチを切る。
+2. 写してあった `rules/`、`reference/`、`.claude/commands/`、`scripts/` を `git rm -r` で消す。`aws/` を写していれば、それも消す。
+3. [templates/claude-settings.json](templates/claude-settings.json) を `.claude/settings.json` として置く。既に `.claude/settings.json` があれば、`extraKnownMarketplaces` と `enabledPlugins` を書き足す。
+4. CLAUDE.md と README の、消したファイルを指す記述を直す。CLAUDE.md の「コーディングルール」の冒頭は [templates/CLAUDE_template.md](templates/CLAUDE_template.md) の同じ節に合わせる。コマンド名は `/ccg:pr` のように直す。
+5. 案件の `.env` にトークンを置く前提の記述（`.env.sample` など）があれば、この README の「準備」（`NOTION_ENV_FILE`）に寄せる。
+6. そのリポジトリで Claude Code を起動し、会話の始めに「社内ルール（プラグイン ccg）」の案内が届くことを確かめる。
+7. `dev` へ PR を出す。
 
 ## ルールと構成
 
