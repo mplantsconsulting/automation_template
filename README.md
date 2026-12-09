@@ -1,6 +1,6 @@
 # automation_template
 
-案件を同じ進め方で回すための、Claude Code のコマンドと社内ルールです。中心は、案件資料から Notion のプロジェクトと見積を作る `/start` と、PR を社内ルールに沿ってレビューする `/inspect` です。
+案件を同じ進め方で回すための、Claude Code のコマンドと社内ルールです。Claude Code のプラグイン `ccg` として配ります。中心は、案件資料から Notion のプロジェクトと見積を作る `/ccg:start` と、PR を社内ルールに沿ってレビューする `/ccg:inspect` です。
 
 問い合わせは小宮まで。
 
@@ -19,8 +19,18 @@ git clone https://github.com/mplantsconsulting/automation_template.git
 cd automation_template
 printf 'NOTION_TOKEN=%s\n' "$(pbpaste)" > ~/.notion.env && chmod 600 ~/.notion.env
 echo 'export NOTION_ENV_FILE=~/.notion.env' >> ~/.zshrc && source ~/.zshrc
-node scripts/notion.mjs access-check   # エラーが出なければ準備完了。警告は小宮に伝える
+node scripts/notion.mjs access-check   # エラーが出なければ Notion の準備は完了。警告は小宮に伝える
+gh auth setup-git                      # プラグインを裏で自動更新するのに要る。忘れると、古い版のまま黙って動く
 ```
+
+続けて、Claude Code の入力欄（ターミナルではない）で次を打ち、プラグイン `ccg` を入れます。
+
+```text
+/plugin marketplace add mplantsconsulting/automation_template
+/plugin install ccg@ccg
+```
+
+最後に `/plugin` を開き、Marketplaces の `ccg` で自動更新（auto-update）を有効にします。これで、このリポジトリの `main` にマージされた変更が、次の起動から届きます。すぐ取り込みたいときは `/plugin marketplace update ccg` を打ちます。
 
 ## 使い方
 
@@ -28,15 +38,29 @@ node scripts/notion.mjs access-check   # エラーが出なければ準備完了
 
 | コマンド | 使う場面 | 実行する場所 |
 | --- | --- | --- |
-| `/start <案件資料のパス>` | 案件資料から、Notion のプロジェクト（要件の概要、工数、マイルストーン）、削減時間、親タスクと見積、子タスクの案を、AI と 4 往復して作る | automation_template |
-| `/inspect [PR 番号]` | PR を社内ルールに沿って漏れなくレビューする。読むだけで書き換えない。直すときは「解決して」と頼む | 案件のリポジトリ、automation_template |
-| `/pr <TSK-000>` | タスクを実装して PR を出す。AI はマージしない | 案件のリポジトリ |
-| `/done <TSK-000>` | マージしたタスクを閉じる。実績工数（待ち時間を除く）を聞かれる | 案件のリポジトリ |
-| `/split <TSK-000>` | 着手する親タスクの子タスクの案を見直し、PR 1 本ずつの子タスクとして作る | 案件のリポジトリ |
-| `/repo <PJ-000> <名前>` | 案件のリポジトリを作り、ルールとコマンドを写す | automation_template |
-| `/finish <PJ-000>` | プロジェクトを完了にし、削減時間を先方の回答で置き換える | 案件のリポジトリ |
+| `/ccg:start <案件資料のパス>` | 案件資料から、Notion のプロジェクト（要件の概要、工数、マイルストーン）、削減時間、親タスクと見積、子タスクの案を、AI と 4 往復して作る | automation_template |
+| `/ccg:inspect [PR 番号]` | PR を社内ルールに沿って漏れなくレビューする。読むだけで書き換えない。直すときは「解決して」と頼む | 案件のリポジトリ、automation_template |
+| `/ccg:pr <TSK-000>` | タスクを実装して PR を出す。AI はマージしない | 案件のリポジトリ |
+| `/ccg:done <TSK-000>` | マージしたタスクを閉じる。実績工数（待ち時間を除く）を聞かれる | 案件のリポジトリ |
+| `/ccg:split <TSK-000>` | 着手する親タスクの子タスクの案を見直し、PR 1 本ずつの子タスクとして作る | 案件のリポジトリ |
+| `/ccg:repo <PJ-000> <名前>` | 案件のリポジトリを作り、雛形を写してプラグインを有効にする | automation_template |
+| `/ccg:finish <PJ-000>` | プロジェクトを完了にし、削減時間を先方の回答で置き換える | 案件のリポジトリ |
 
-各コマンドの手順は [.claude/commands/](.claude/commands/) にあります。Codex など `/` が使えない AI には、同じ名前のファイルを開いて進めるよう頼んでください。`/repo` を使わずに作ったリポジトリには、[`/repo` の手順](.claude/commands/repo.md)の「写すものを決める」の表にあるものを写してください。つまずいたときは、[start.md](start.md) の「つまずきやすいところ」を見てください。
+ルール、コマンド、Notion の CLI は案件のリポジトリに写しません。案件のリポジトリで Claude Code を起動すると、プラグインが会話の始めにルールの場所を伝えます。伝えるのは、`.claude/settings.json` で `ccg@ccg` を有効にしたリポジトリ（`/ccg:repo` で作ったもの）だけです。
+
+各コマンドの手順は [skills/](skills/) の `<名前>/SKILL.md` にあります。Codex など `/` が使えない AI には、automation_template を手元に clone し、同じ名前のファイルを開いて進めるよう頼んでください。ファイルの中の `${CLAUDE_PLUGIN_ROOT}` は、clone した automation_template の場所と読み替えます。`/ccg:repo` を使わずに作ったリポジトリには、[templates/claude-settings.json](templates/claude-settings.json) を `.claude/settings.json` として入れてください。ルールを写していた頃のリポジトリは、下の「ルールを写していたリポジトリを移す」に沿って移します。つまずいたときは、[start.md](start.md) の「つまずきやすいところ」を見てください。
+
+## ルールを写していたリポジトリを移す
+
+以前の `/repo` は、ルール、コマンド、`notion.mjs` を案件のリポジトリに写していました。写したものは automation_template を直しても届かないので、プラグインから読む形に移します。Claude Code に「automation_template の README の『ルールを写していたリポジトリを移す』に沿って移して」と頼めば、この手順で進みます。
+
+1. `dev` から作業ブランチを切る。
+2. automation_template から写したファイルだけを `git rm` で消す。対象は `rules/`、`reference/`、`aws/`（写していれば）の中身と、`.claude/commands/` と `scripts/` のうち automation_template と同じ名前のファイル（`scripts/` では `notion*.mjs`）。最初のコミット（`chore: 共通ルールとテンプレートを取り込む` など）で入ったものかを `git log --diff-filter=A` で確かめる。案件で足したファイルが残っていれば消さず、利用者に聞く。
+3. [templates/claude-settings.json](templates/claude-settings.json) を `.claude/settings.json` として置く。既に `.claude/settings.json` があれば、`extraKnownMarketplaces` と `enabledPlugins` を書き足す。
+4. CLAUDE.md と README の、消したファイルを指す記述を直す。CLAUDE.md の「コーディングルール」の冒頭は [templates/CLAUDE_template.md](templates/CLAUDE_template.md) の同じ節に合わせる。コマンド名は `/ccg:pr` のように直す。
+5. 案件の `.env` にトークンを置く前提の記述（`.env.sample` など）があれば、この README の「準備」（`NOTION_ENV_FILE`）に寄せる。
+6. そのリポジトリで Claude Code を起動し、会話の始めに「社内ルール（プラグイン ccg）」の案内が届くことを確かめる。
+7. `dev` へ PR を出す。
 
 ## ルールと構成
 
@@ -47,7 +71,8 @@ node scripts/notion.mjs access-check   # エラーが出なければ準備完了
 | [aws/](aws/) | AWS の設計手順と統制。入口は [aws/AGENTS.md](aws/AGENTS.md) |
 | [reference/](reference/) | Notion の構成、見積の基準 |
 | [templates/](templates/) | PR と Issue のテンプレート、README と CLAUDE.md の雛形、設計文書（`docs/`）の雛形 |
-| [.claude/commands/](.claude/commands/) | コマンドの手順 |
+| [skills/](skills/) | コマンドの手順 |
+| [.claude-plugin/](.claude-plugin/)、[hooks/](hooks/) | プラグイン `ccg` の設定と、会話の始めにルールの場所を伝えるフック |
 | [scripts/](scripts/) | Notion を読み書きする CLI とテスト |
 
 ## このリポジトリを直すとき
@@ -59,4 +84,6 @@ node scripts/notion.mjs access-check   # エラーが出なければ準備完了
 ```bash
 node --test scripts/   # Node.js 20 以上。依存もトークンも要らない
 ```
+
+PR と `main` への push では、同じテストを GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）で回します。
 

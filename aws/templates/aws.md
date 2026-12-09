@@ -3,7 +3,7 @@
 <!--
 AWS の案件だけに置く。docs/architecture.md の論理構成を、AWS の上でどう実現したか。
 要件は product.md と quality.md、判断の理由は decisions/、運用の手順は operations.md に書き、ここでは ID で引く。
-書く内容の決まりは aws/rules/ にある。
+書く内容の決まりは、プラグイン ccg の aws/rules/ にある。
 -->
 
 ## 承認状態

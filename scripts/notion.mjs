@@ -92,7 +92,10 @@ function loadToken() {
       return trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
     }
   }
-  fail("NOTION_TOKEN が未設定。export するか、NOTION_ENV_FILE で .env を指す。");
+  fail(
+    "NOTION_TOKEN が未設定。automation_template の README の「準備」に従い、NOTION_ENV_FILE でトークンのファイルを指す。" +
+      "AI はここで止めて利用者に伝え、ほかの場所の .env を探して使わない。",
+  );
 }
 
 const TOKEN = loadToken();
@@ -735,7 +738,7 @@ async function taskCreate(args) {
   if (nameError) fail(nameError);
   if (parentPage) {
     const timingError = checkChildTiming(parentPage.properties?.ステータス?.status?.name);
-    if (timingError) fail(`${timingError}先に node scripts/notion.mjs task-status ${args.parent} --status 進行中 を実行する。`);
+    if (timingError) fail(`${timingError}先に notion.mjs task-status ${args.parent} --status 進行中 を実行する。`);
   }
 
   const project = await resolvePage("project", args.project);

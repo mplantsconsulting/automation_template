@@ -4,7 +4,9 @@ argument-hint: <PR 番号 | 省略時は今のブランチの差分>
 allowed-tools: Read, Glob, Grep, Bash(git diff:*), Bash(git log:*), Bash(git fetch:*), Bash(git show:*), Bash(git grep:*), Bash(git branch:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh repo view:*)
 ---
 
-PR `$1` をレビューする。観点の選び方、指摘の書き方、PR への書き込み、見た範囲の示し方は [rules/review.md](../../rules/review.md) に従う。
+`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
+
+PR `$0` をレビューする。観点の選び方、指摘の書き方、PR への書き込み、見た範囲の示し方は [rules/review.md](../../rules/review.md) に従う。
 
 レビューでは読むだけにする。コードもファイルも直さず、PR へのコメントも、利用者に頼まれるまで書かない。
 
@@ -12,9 +14,9 @@ PR `$1` をレビューする。観点の選び方、指摘の書き方、PR へ
 
 ### 対象を集める
 
-1. `gh pr view $1` で PR の本文、タイトル、マージ先のブランチを、`gh pr diff $1` で差分を読む。
-   `$1` が省略された場合は、今のブランチの PR を `gh pr view --json number,baseRefName` で探す。PR が無ければ、`gh repo view --json defaultBranchRef` で既定のブランチ（案件のリポジトリでは `dev`）を調べ、そのブランチとの差分を対象にする。`main` と決め打ちしない。
-2. PR の変更後のファイルを読めるようにする。今のブランチが PR のブランチで、リモートと同じなら、手元のファイルをそのまま読む。そうでなければ `git fetch origin pull/$1/head:review-$1` で取り込み、`git show review-$1:<パス>` で読み、`git grep <語> review-$1` で参照を探す。手元のファイルを PR の内容として読まない。
+1. `gh pr view $0` で PR の本文、タイトル、マージ先のブランチを、`gh pr diff $0` で差分を読む。
+   `$0` が省略された場合は、今のブランチの PR を `gh pr view --json number,baseRefName` で探す。PR が無ければ、`gh repo view --json defaultBranchRef` で既定のブランチ（案件のリポジトリでは `dev`）を調べ、そのブランチとの差分を対象にする。`main` と決め打ちしない。
+2. PR の変更後のファイルを読めるようにする。今のブランチが PR のブランチで、リモートと同じなら、手元のファイルをそのまま読む。そうでなければ `git fetch origin pull/$0/head:review-$0` で取り込み、`git show review-$0:<パス>` で読み、`git grep <語> review-$0` で参照を探す。手元のファイルを PR の内容として読まない。
 3. 変えたファイルを一覧にする。差分だけで判断せず、変えたファイルの前後と、変えたファイルを参照している場所も読む。
 
 ### 当てるルールを決める
