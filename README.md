@@ -85,3 +85,5 @@ gh auth setup-git                      # プラグインを裏で自動更新す
 node --test scripts/   # Node.js 20 以上。依存もトークンも要らない
 ```
 
+PR と `main` への push では、同じテストを GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）で回します。
+
