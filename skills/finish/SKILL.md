@@ -6,6 +6,8 @@ allowed-tools: Read, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*
 
 `rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
 
+`notion.mjs` は、この手順に書いたとおり `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs <コマンド>` の形で、1 回に 1 つずつ呼ぶ。`cd` で移ってから相対パスで呼んだり、`&&` や `;` でほかのコマンドとつないだりすると、許可の設定に当たらず、利用者に毎回確認が出る。
+
 プロジェクト `$0` を完了にする。見積と実績の差をまとめ、削減時間の概算を先方の回答で置き換える。
 
 実績と削減時間の決まりは [rules/estimate.md](../../rules/estimate.md) の「実績」と「削減時間の見積」、先方への質問は [rules/client.md](../../rules/client.md) に従う。

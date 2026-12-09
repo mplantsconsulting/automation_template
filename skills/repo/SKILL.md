@@ -6,6 +6,8 @@ allowed-tools: Read, Glob, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion
 
 `rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
 
+`notion.mjs` は、この手順に書いたとおり `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs <コマンド>` の形で、1 回に 1 つずつ呼ぶ。`cd` で移ってから相対パスで呼んだり、`&&` や `;` でほかのコマンドとつないだりすると、許可の設定に当たらず、利用者に毎回確認が出る。
+
 プロジェクト `$0` のリポジトリ `$1` を作る。雛形を写してプラグイン ccg を有効にし、`dev` を既定のブランチにして、Notion のリポジトリに登録する。
 
 共通ルール、コマンド、`notion.mjs` はプラグインから読むので写さない。写すのは、案件ごとに書き足す雛形と、GitHub や CI がリポジトリの中から読むものだけにする。

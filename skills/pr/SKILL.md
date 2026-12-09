@@ -6,6 +6,8 @@ allowed-tools: Read, Glob, Grep, Edit, Write, Bash, Bash(node ${CLAUDE_PLUGIN_RO
 
 `rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
 
+`notion.mjs` は、この手順に書いたとおり `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs <コマンド>` の形で、1 回に 1 つずつ呼ぶ。`cd` で移ってから相対パスで呼んだり、`&&` や `;` でほかのコマンドとつないだりすると、許可の設定に当たらず、利用者に毎回確認が出る。
+
 タスク `$0` を実装し、PR を作ってタスクへ紐付ける。
 
 ルールは [rules/git.md](../../rules/git.md) の「ブランチ」「コミット」「Pull Request」に従う。

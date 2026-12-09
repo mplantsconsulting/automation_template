@@ -6,6 +6,8 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/
 
 `rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
 
+`notion.mjs` は、この手順に書いたとおり `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs <コマンド>` の形で、1 回に 1 つずつ呼ぶ。`cd` で移ってから相対パスで呼んだり、`&&` や `;` でほかのコマンドとつないだりすると、許可の設定に当たらず、利用者に毎回確認が出る。
+
 案件資料 `$0` から、Notion のプロジェクトを 1 件作り、削減時間を見積もり、親タスクの目的を書いてから見積を入れる。子タスクは行を作らず、親の本文に箇条書きの案として書く。
 
 一気に作らず、利用者と 4 往復して進める。1 往復で扱うテーマは 1 つにし、AI が出すものを見せてから、質問はその往復の中で 1 回にまとめて聞く。Notion へ書き込むのは、往復 2 と 4 の承認の後だけにする。
