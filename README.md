@@ -57,10 +57,11 @@ gh auth setup-git                      # プラグインを裏で自動更新す
 1. `dev` から作業ブランチを切る。
 2. automation_template から写したファイルだけを `git rm` で消す。対象は `rules/`、`reference/`、`aws/`（写していれば）の中身と、`.claude/commands/` と `scripts/` のうち automation_template と同じ名前のファイル（`scripts/` では `notion*.mjs`）。最初のコミット（`chore: 共通ルールとテンプレートを取り込む` など）で入ったものかを `git log --diff-filter=A` で確かめる。案件で足したファイルが残っていれば消さず、利用者に聞く。
 3. [templates/claude-settings.json](templates/claude-settings.json) を `.claude/settings.json` として置く。既に `.claude/settings.json` があれば、`extraKnownMarketplaces` と `enabledPlugins` を書き足す。
-4. CLAUDE.md と README の、消したファイルを指す記述を直す。CLAUDE.md の「コーディングルール」の冒頭は [templates/CLAUDE_template.md](templates/CLAUDE_template.md) の同じ節に合わせる。コマンド名は `/ccg:pr` のように直す。
-5. 案件の `.env` にトークンを置く前提の記述（`.env.sample` など）があれば、この README の「準備」（`NOTION_ENV_FILE`）に寄せる。
-6. そのリポジトリで Claude Code を起動し、会話の始めに「社内ルール（プラグイン ccg）」の案内が届くことを確かめる。
-7. `dev` へ PR を出す。
+4. CLAUDE.md と README の、消したファイルを指す記述を直す。README に `notion.mjs` の環境変数やエラーへの対処を書き写していれば、automation_template の README へのリンクに置き換える。CLAUDE.md の「コーディングルール」の冒頭は [templates/CLAUDE_template.md](templates/CLAUDE_template.md) の同じ節に合わせる。コマンド名は `/ccg:pr` のように直す。
+5. `.github/PULL_REQUEST_TEMPLATE.md` と `.github/ISSUE_TEMPLATE/` を、[templates/](templates/) の今の版（`PULL_REQUEST_TEMPLATE.md`、`ISSUE_TEMPLATE/`）に入れ替える。写した頃の版は、消したルールを指していて、形も今の `rules/git.md` と違う。案件で足した項目があれば、入れ替えた後に足し直す。
+6. 案件の `.env` にトークンを置く前提の記述（`.env.sample` など）があれば、この README の「準備」（`NOTION_ENV_FILE`）に寄せる。
+7. そのリポジトリで Claude Code を起動し、会話の始めに「社内ルール（プラグイン ccg）」の案内が届くことを確かめる。
+8. `dev` へ PR を出す。
 
 ## ルールと構成
 
