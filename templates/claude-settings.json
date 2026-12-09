@@ -1,0 +1,11 @@
+{
+  "extraKnownMarketplaces": {
+    "ccg": {
+      "source": { "source": "github", "repo": "mplantsconsulting/automation_template" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "ccg@ccg": true
+  }
+}
