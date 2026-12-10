@@ -1,10 +1,10 @@
 ---
 description: マージ済みのタスクを、実績工数を聞いてから完了にし、親の現在地と見積との差を直す
-argument-hint: <TSK-000 | タスク URL>
-allowed-tools: Read, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*), Bash(gh pr view:*)
+argument-hint: [TSK-000 | タスク URL]
+allowed-tools: Read, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*), Bash(gh pr view:*), Bash(git branch:*)
 ---
 
-`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
+`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。引数が無いときは「番号を省いたとき」に従う。
 
 `notion.mjs` は、この手順に書いたとおり `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs <コマンド>` の形で、1 回に 1 つずつ呼ぶ。`cd` で移ってから相対パスで呼んだり、`&&` や `;` でほかのコマンドとつないだりすると、許可の設定に当たらず、利用者に毎回確認が出る。
 
@@ -12,6 +12,14 @@ allowed-tools: Read, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*
 
 実績の決まりは [rules/estimate.md](../../rules/estimate.md) の「実績」、親の本文の書き方は [rules/notion.md](../../rules/notion.md) の「親タスク」に従う。
 質問は手順 4 の 1 回にまとめ、Notion へは手順 5 の承認の後にだけ書き込む。
+
+## 番号を省いたとき
+
+番号を付けずに呼ばれたときは、次のとおりタスクを決め、以下の `$0` をその番号と読み替える。
+
+1. `git branch --show-current` が `dev` と `main` 以外なら、`gh pr view --json url,state,body` で今のブランチの PR を読み、本文の 1 行目 `タスク: [TSK-000 …](…)` から番号を取る。
+2. 取れなければ、`node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs repo-get` で、今いるリポジトリに紐付いたプロジェクトを読む。`projects` のうち完了していないものが 1 件ならそれを使う。0 件か複数なら、候補を示してプロジェクトを聞く。`node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-get <PJ-000>` の `tasks` から、ステータスが `レビュー` で担当者（`assignees`）が `me` の人のものを候補にする。複数なら一覧を示し、どれを閉じるかを聞く。
+3. 決めた番号は、手順 4 の質問の冒頭に「対象：TSK-000 <名前>（違えば番号を）」と示す。
 
 ## 手順
 
