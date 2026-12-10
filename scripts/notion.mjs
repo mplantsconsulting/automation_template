@@ -12,6 +12,7 @@ import path from "node:path";
 import { compareAccess, normalizeId, ROLE_DATABASES } from "./notion-access.mjs";
 import { bodyBlocks, findSection, headingLevel, plain, richText, richToMarkdown } from "./notion-body.mjs";
 import { checkChildTiming, checkTaskName, findPropertyName, ME, matchNames, resolveMe } from "./notion-names.mjs";
+import { parseGitHubRemote } from "./notion-repo.mjs";
 import { isRetryable, MAX_ATTEMPTS, retryDelayMs } from "./notion-retry.mjs";
 
 const API = "https://api.notion.com/v1";
@@ -655,14 +656,18 @@ async function projectGet(args) {
     relation: { contains: page.id },
   });
   const codeOf = new Map(tasks.map((t) => [t.id, uniqueIdOf(t)]));
+  // 番号を省いたコマンドが「自分のタスク」を選べるよう、担当者の名前と、me が誰かを返す。
+  const memberNames = new Map((await queryAll(DB.member)).map((m) => [m.id, titleOf(m, "member")]));
   output({
     ...summarize(page, "project"),
     status: page.properties?.ステータス?.status?.name || null,
     client: (page.properties?.クライアント?.relation || []).length,
+    me: resolveMe(ME, { envName: process.env.NOTION_ME, gitName: gitUserName() }),
     tasks: tasks.map((t) => ({
       id: uniqueIdOf(t),
       name: titleOf(t, "task"),
       status: t.properties?.ステータス?.status?.name || null,
+      assignees: (t.properties?.担当者?.relation || []).map((r) => memberNames.get(r.id) || null).filter(Boolean),
       isParent: !parentIdOf(t),
       parent: parentIdOf(t) ? codeOf.get(parentIdOf(t)) || null : null,
       type: t.properties?.タスク種別?.select?.name || null,
@@ -986,6 +991,33 @@ async function repoCreate(args) {
   output({ ...summarize(page, "repo"), created: true, ...(repaired.length ? { repaired } : {}) });
 }
 
+// 今いるリポジトリ（または --full）の行を引き、紐付いたプロジェクトを返す。番号を省いたコマンドが使う。
+// 行が無くても止めない。found: false を返し、プロジェクトは利用者に聞く。
+async function repoGet(args) {
+  let full = args.full && args.full !== true ? String(args.full) : null;
+  if (!full) {
+    let remote = "";
+    try {
+      remote = execSync("git remote get-url origin", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    } catch {
+      // origin が無い。下で止める
+    }
+    full = parseGitHubRemote(remote);
+    if (!full) fail("今いるリポジトリの GitHub の名前が分からない。--full <owner/name> で指定する。");
+  }
+  const rows = await queryAll(DB.repo, { property: "フルネーム", rich_text: { equals: full } });
+  if (!rows.length) {
+    output({ full, found: false, projects: [] });
+    return;
+  }
+  const projects = [];
+  for (const rel of rows[0].properties?.関連プロジェクト?.relation || []) {
+    const project = await notion(`/pages/${rel.id}`);
+    projects.push({ ...summarize(project, "project"), status: project.properties?.ステータス?.status?.name || null });
+  }
+  output({ full, found: true, repo: summarize(rows[0], "repo"), projects });
+}
+
 // Notion に完全削除の API はない。ゴミ箱へ移すだけで、UI から元へ戻せる。
 async function taskArchive(args) {
   const page = await resolvePage("task", args._[0]);
@@ -1125,6 +1157,7 @@ const COMMANDS = {
   "task-assign": taskAssign,
   "task-archive": taskArchive,
   "repo-create": repoCreate,
+  "repo-get": repoGet,
   "body-set": bodySet,
   "body-get": bodyGet,
   "body-section": bodySection,
@@ -1161,6 +1194,7 @@ if (!command || !COMMANDS[command]) {
   repo-create    --full <owner/name> --project <PJ-12> [--name <表示名>] [--url <URL>]
                  [--visibility public|private] [--branch <既定ブランチ>] [--description <説明>]
                  [--dry-run]   フルネームが同じ行があれば更新する
+  repo-get       [--full <owner/name>]   リポジトリに紐付いたプロジェクトを返す。省けば今いるリポジトリ
   project-savings <PJ-12> --before <h> --after <h> [--answer] [--dry-run]
                  自動化の前と後の月の作業時間を入れる。完了後の先方の回答は --answer を付ける
   body-set       <PJ-12|TSK-12> --md <Markdown のパス> [--append] [--dry-run]

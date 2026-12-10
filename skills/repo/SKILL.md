@@ -1,10 +1,10 @@
 ---
 description: 案件のリポジトリを GitHub に作り、雛形を写してプラグイン ccg を有効にし、Notion のプロジェクトへ紐付ける
-argument-hint: <PJ-000 | プロジェクト URL> <リポジトリ名>
+argument-hint: [PJ-000 | プロジェクト URL] [リポジトリ名]
 allowed-tools: Read, Glob, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*), Bash(gh repo view:*), Bash(gh repo create:*), Bash(gh repo edit:*), Bash(git:*), Bash(mkdir:*), Bash(cp:*), Bash(ls:*)
 ---
 
-`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
+`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。引数が無いときは「番号を省いたとき」に従う。
 
 `notion.mjs` は、この手順に書いたとおり `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs <コマンド>` の形で、1 回に 1 つずつ呼ぶ。`cd` で移ってから相対パスで呼んだり、`&&` や `;` でほかのコマンドとつないだりすると、許可の設定に当たらず、利用者に毎回確認が出る。
 
@@ -14,6 +14,12 @@ allowed-tools: Read, Glob, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion
 
 ブランチの決まりは [rules/git.md](../../rules/git.md)、リポジトリの登録は [rules/notion.md](../../rules/notion.md) の「タスク」に従う。ブランチ保護は設定しない（[rules/git.md](../../rules/git.md) の「マージ」）。
 質問は手順 6 の 1 回にまとめ、GitHub と Notion へは手順 7 の承認の後にだけ書き込む。
+
+## 番号を省いたとき
+
+- 番号を付けずに呼ばれたときは、この会話の `/ccg:start` で作ったか選んだプロジェクトを使う。無ければ、番号かプロジェクト名を聞く。
+- リポジトリ名が無いときは、プロジェクト名から英小文字とハイフンの名前の案を作り、手順 6 で示して確かめる。
+- 以下の `$0` と `$1` は、決めた番号と名前に読み替える。
 
 ## 手順
 
@@ -81,7 +87,7 @@ allowed-tools: Read, Glob, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion
 
 ### 報告する
 
-11. リポジトリの URL、手元の場所、Notion の行を報告する。`CLAUDE.md`、`README.md`、`docs/` の「(記入)」が残っていることを伝え、次は `../$1` へ移り、親タスクに着手するときに `/ccg:split TSK-000`（親の番号）で子タスクを作れることを伝える。以降の作業は案件のリポジトリで行い、automation_template に案件のコードを置かない。
+11. リポジトリの URL、手元の場所、Notion の行を報告する。`CLAUDE.md`、`README.md`、`docs/` の「(記入)」が残っていることを伝え、次は `../$1` へ移り、親タスクに着手するときに `/ccg:split TSK-000`（親の番号）で子タスクを作れることを伝える。以降の作業は案件のリポジトリで行う。
 
 ## 注意
 

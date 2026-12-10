@@ -18,7 +18,7 @@
 - 案件のコードをこのリポジトリに置かない。リポジトリを作ったら、以降はそちらで作業する。
 - `NOTION_TOKEN` をログや CI へ出さず、人に渡さない。配るトークンでも売上や契約単価の列を読め、管理者のトークンは給与を含むページへ届く。
 - ブランチ保護は設定しない。理由は [rules/git.md](rules/git.md) にある。
-- レビューを頼まれたら [rules/review.md](rules/review.md) に従う。Claude Code では `/ccg:inspect` を使う。
+- レビューを頼まれたら [rules/review.md](rules/review.md) に従う。Claude Code では `/ccg:review` を使う。
 
 ## ルール
 

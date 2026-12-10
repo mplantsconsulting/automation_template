@@ -1,16 +1,24 @@
 ---
 description: Notion のタスクを実装して PR を作り、タスクへ紐付ける
-argument-hint: <TSK-000 | タスク URL>
+argument-hint: [TSK-000 | タスク URL]
 allowed-tools: Read, Glob, Grep, Edit, Write, Bash, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*)
 ---
 
-`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
+`rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。引数が無いときは「番号を省いたとき」に従う。
 
 `notion.mjs` は、この手順に書いたとおり `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs <コマンド>` の形で、1 回に 1 つずつ呼ぶ。`cd` で移ってから相対パスで呼んだり、`&&` や `;` でほかのコマンドとつないだりすると、許可の設定に当たらず、利用者に毎回確認が出る。
 
 タスク `$0` を実装し、PR を作ってタスクへ紐付ける。
 
 ルールは [rules/git.md](../../rules/git.md) の「ブランチ」「コミット」「Pull Request」に従う。
+
+## 番号を省いたとき
+
+番号を付けずに呼ばれたときは、次のとおりタスクを決め、以下の `$0` をその番号と読み替える。
+
+1. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs repo-get` で、今いるリポジトリに紐付いたプロジェクトを読む。`projects` のうち完了していないものが 1 件ならそれを使う。0 件か複数なら、候補を示してプロジェクトを聞く。
+2. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-get <PJ-000>` の `tasks` から、子タスク（`parent` があるもの）で、ステータスが `進行中` か `未着手`、担当者（`assignees`）が `me` の人か空のものを選ぶ。`進行中` を先に、それぞれ名前の番号順に並べ、先頭を候補にする。候補が無ければ、`/ccg:split` で子タスクを作るよう伝えて止める。
+3. 候補と、続く 2〜3 件を 1 つのメッセージで示し、候補に着手してよいかを聞く。答えを得てから手順 1 へ進む。番号を指定されたときと違い、ここが最初の書き込みの前の確認になる。
 
 ## 手順
 
