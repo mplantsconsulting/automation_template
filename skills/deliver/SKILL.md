@@ -1,7 +1,7 @@
 ---
 description: 先方に納品する前の最後の確認。要件、エラー処理、先方向けの文書、社内情報と秘密情報、動作、依存、運用を漏れなく確かめ、渡してよいかを判定する
-argument-hint: [渡す版（ブランチかタグ） | 省略時は既定のブランチ]
-allowed-tools: Read, Glob, Grep, Bash(git log:*), Bash(git show:*), Bash(git grep:*), Bash(git ls-files:*), Bash(git diff:*), Bash(git tag:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs repo-get:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-get:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-get:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs members:*)
+argument-hint: [渡す版（ブランチかタグ） | 省略時は main]
+allowed-tools: Read, Glob, Grep, Bash(git log:*), Bash(git show:*), Bash(git grep:*), Bash(git ls-tree:*), Bash(git diff:*), Bash(git tag:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git status:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs repo-get:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-get:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-get:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs members:*)
 ---
 
 `rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0` を 1 番目の引数と読み替える。
@@ -16,9 +16,9 @@ allowed-tools: Read, Glob, Grep, Bash(git log:*), Bash(git show:*), Bash(git gre
 
 ### 前提をそろえる
 
-1. 渡す版を決める。`$0` があればそれを、無ければ `gh repo view --json defaultBranchRef` の既定のブランチ（案件では `main`）を使う。今のブランチと違えば、`git show <版>:<パス>` で読む。手元の作業中の変更を、渡すものとして読まない。
+1. 渡す版を決める。`$0` があればそれを、無ければ `main` を使う。案件では `dev` が既定のブランチで、先方に渡すのは `main` へマージしたものだから。`main` が無いリポジトリだけ、`gh repo view --json defaultBranchRef` の既定のブランチを使う。以降、ファイルは `git show <版>:<パス>` で、一覧と検索も版を指定して読む。手元の作業中のファイルを、渡すものとして読まない。
 2. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs repo-get` と `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-get <PJ-000>` と `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-get <PJ-000>` で、プロジェクトの要件の概要、スコープ外、マイルストーン、タスクの状態を読む。読めなければ、手順 4 で要件の出どころを聞く。
-3. `git ls-files` で、渡す版のファイルを一覧にする。`docs/` の設計文書（`product.md`、`spec.md`、`outputs.md`、`quality.md`、`operations.md`）があれば読む。
+3. `git ls-tree -r --name-only <版>` で、渡す版のファイルを一覧にする。`docs/` の設計文書（`product.md`、`spec.md`、`outputs.md`、`quality.md`、`operations.md`）があれば読む。
 4. 次を 1 つのメッセージで聞く。分かっているものは、聞かずに前提として示す。
 
    - 渡し方：リポジトリを履歴ごと渡す、履歴なしで渡す、ファイルをまとめて渡す、先方の環境へデプロイする、のどれか
@@ -52,8 +52,8 @@ allowed-tools: Read, Glob, Grep, Bash(git log:*), Bash(git show:*), Bash(git gre
    | 入力の CSV | 文字コードが違う | `src/load.ts` の 30 行目 | 「文字コードを UTF-8 にしてください」 | 問題なし |
    | 外部 API | 時間切れ | 対処なし | 例外の文がそのまま出る | 問題あり |
 
-7. 社内の言葉（観点 4、5）は、[reference/internal-terms.md](../../reference/internal-terms.md) の言葉を、渡すファイルすべてに `git grep` で探す。社内の人の名前は、`node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs members` の氏名で探す。見つかったものは、ファイルと行を控え、先方に見せてよいものか（会社名としての表記など）を 1 件ずつ見分ける。
-8. 動作（観点 6）は、テスト、Lint、ビルドのコマンドを README か CI の設定から取って実行する。許可の設定に無いので、実行ごとに利用者に確認が出る。何も無い環境からのセットアップを実際に試せないときは、手順を読んで足りない前提を探し、「要確認」とする。
+7. 社内の言葉（観点 4、5）は、[reference/internal-terms.md](../../reference/internal-terms.md) の言葉を、渡すファイルすべてに `git grep -n <語> <版>` で探す。版を付けないと、手元の作業中のファイルを探してしまう。社内の人の名前は、`node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs members` の氏名で探す。見つかったものは、ファイルと行を控え、先方に見せてよいものか（会社名としての表記など）を 1 件ずつ見分ける。
+8. 動作（観点 6）は、テスト、Lint、ビルドのコマンドを README か CI の設定から取って実行する。実行するのは、今のブランチが渡す版と同じで、作業中の変更が無いときだけにする（`git rev-parse HEAD <版>` と `git status` で確かめる）。違えば実行せず「要確認」とし、CI の結果があれば添える。許可の設定に無いので、実行ごとに利用者に確認が出る。何も無い環境からのセットアップを実際に試せないときは、手順を読んで足りない前提を探し、「要確認」とする。
 9. どの観点にも入らない気づきは「その他」に入れる。捨てない。
 
 ### 判定する
