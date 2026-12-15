@@ -2,7 +2,7 @@
 // 実行: node --test scripts/
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkChildTiming, checkParentChange, checkTaskName, findPropertyName, matchNames, normalizeName, resolveMe } from "./notion-names.mjs";
+import { checkChildTiming, checkParentChange, checkTaskName, checkUpdateHours, findPropertyName, matchNames, normalizeName, resolveMe } from "./notion-names.mjs";
 
 test("me は、NOTION_ME があればその名前にする", () => {
   assert.equal(resolveMe("me", { envName: "山田太郎", gitName: "yamada" }), "山田太郎");
@@ -117,4 +117,38 @@ test("3 段になる移し方は止める", () => {
 test("自分自身や、別のプロジェクトの親の下へは移さない", () => {
   assert.match(move({ id: "t" }), /自分自身/);
   assert.match(move({ projectId: "q" }), /プロジェクトが違う/);
+});
+
+const hours = (input) =>
+  checkUpdateHours({
+    isChild: true,
+    hasChildren: false,
+    estimateHours: null,
+    actualHours: null,
+    clearEstimate: false,
+    clearActual: false,
+    ...input,
+  });
+
+test("見積の無い子と、見積を消す子は通す", () => {
+  assert.equal(hours({}), null);
+  assert.equal(hours({ estimateHours: 2, clearEstimate: true }), null);
+});
+
+test("子に見積を残す直し方は止める", () => {
+  assert.match(hours({ estimateHours: 2 }), /子に見積を残さない/);
+});
+
+test("親の見積は消さない", () => {
+  assert.match(hours({ isChild: false, estimateHours: 8, clearEstimate: true }), /親の見積は消さない/);
+});
+
+test("入っていない見積と実績は消せない", () => {
+  assert.match(hours({ clearEstimate: true }), /見積が入っていない/);
+  assert.match(hours({ isChild: false, hasChildren: true, clearActual: true }), /実績が入っていない/);
+});
+
+test("子のある親の実績は消せ、子のないタスクの実績は消さない", () => {
+  assert.equal(hours({ isChild: false, hasChildren: true, actualHours: 2, clearActual: true }), null);
+  assert.match(hours({ actualHours: 2, clearActual: true }), /子のないタスクの実績は消さない/);
 });

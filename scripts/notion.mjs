@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { compareAccess, normalizeId, ROLE_DATABASES } from "./notion-access.mjs";
 import { bodyBlocks, findSection, headingLevel, plain, REWRITABLE_TYPES, richText, richToMarkdown } from "./notion-body.mjs";
-import { checkChildTiming, checkParentChange, checkTaskName, findPropertyName, ME, matchNames, resolveMe } from "./notion-names.mjs";
+import { checkChildTiming, checkParentChange, checkTaskName, checkUpdateHours, findPropertyName, ME, matchNames, resolveMe } from "./notion-names.mjs";
 import { parseGitHubRemote } from "./notion-repo.mjs";
 import { isRetryable, MAX_ATTEMPTS, retryDelayMs } from "./notion-retry.mjs";
 
@@ -880,14 +880,14 @@ async function taskUpdate(args) {
   for (const key of ["name", "parent"]) {
     if (args[key] === true) fail(`--${key} には値を渡す。`);
   }
-  if (args.parent && args["no-parent"]) fail("--parent と --no-parent は一緒に使えない。");
   const page = await resolvePage("task", args._[0]);
   const children = page.properties?.サブアイテム?.relation || [];
   const currentParentId = parentIdOf(page);
+  const currentParent = currentParentId ? await notion(`/pages/${currentParentId}`) : null;
   const properties = {};
 
   // 直した後の親。名前の番号と、見積を残してよいかを、この親で確かめる。
-  let parentPage = currentParentId ? await notion(`/pages/${currentParentId}`) : null;
+  let parentPage = currentParent;
   if (args.parent) {
     const target = await resolvePage("task", args.parent);
     const error = checkParentChange({
@@ -905,47 +905,42 @@ async function taskUpdate(args) {
     parentPage = target;
     properties.親アイテム = { relation: [{ id: target.id }] };
   }
-  if (args["no-parent"]) {
-    if (!currentParentId) fail("既に親のないタスク。");
-    parentPage = null;
-    properties.親アイテム = { relation: [] };
-  }
 
   const before = {
     name: titleOf(page, "task"),
-    parent: currentParentId ? uniqueIdOf(await notion(`/pages/${currentParentId}`)) : null,
+    parent: currentParent ? uniqueIdOf(currentParent) : null,
     estimateHours: page.properties?.見積工数h?.number ?? null,
     actualHours: page.properties?.実績工数h?.number ?? null,
   };
   const name = args.name ?? before.name;
-  if (args.name || args.parent || args["no-parent"]) {
+  if (args.name || args.parent) {
     const nameError = checkTaskName(name, parentPage ? titleOf(parentPage, "task") : null);
     if (nameError) fail(args.name ? nameError : `${nameError} --name で名前も直す。`);
   }
   if (args.name) properties[TITLE.task] = { title: [{ text: { content: String(args.name) } }] };
 
-  // 見積は親だけ、実績は子のないタスクだけに入れる（rules/notion.md の「見積と実績の入れ先」）。
-  if (args["clear-estimate"]) {
-    if (!parentPage) fail("親の見積は消さない。直すときは task-estimate を使う。");
-    if (before.estimateHours === null) fail("見積が入っていない。");
-    properties.見積工数h = { number: null };
-  } else if (parentPage && before.estimateHours !== null) {
-    fail("子に見積を残さない。--clear-estimate を付け、値は親の見積と、親の本文の「見積」へ移す。");
-  }
-  if (args["clear-actual"]) {
-    if (!children.length) fail("子のないタスクの実績は消さない。実績はそのタスクに入れる。");
-    if (before.actualHours === null) fail("実績が入っていない。");
-    properties.実績工数h = { number: null };
-  }
+  const clearEstimate = Boolean(args["clear-estimate"]);
+  const clearActual = Boolean(args["clear-actual"]);
+  const hoursError = checkUpdateHours({
+    isChild: Boolean(parentPage),
+    hasChildren: children.length > 0,
+    estimateHours: before.estimateHours,
+    actualHours: before.actualHours,
+    clearEstimate,
+    clearActual,
+  });
+  if (hoursError) fail(hoursError);
+  if (clearEstimate) properties.見積工数h = { number: null };
+  if (clearActual) properties.実績工数h = { number: null };
   if (!Object.keys(properties).length) {
-    fail("直すものが無い。--name、--parent、--no-parent、--clear-estimate、--clear-actual のどれかを渡す。");
+    fail("直すものが無い。--name、--parent、--clear-estimate、--clear-actual のどれかを渡す。");
   }
 
   const after = {
     name,
     parent: parentPage ? uniqueIdOf(parentPage) : null,
-    estimateHours: args["clear-estimate"] ? null : before.estimateHours,
-    actualHours: args["clear-actual"] ? null : before.actualHours,
+    estimateHours: clearEstimate ? null : before.estimateHours,
+    actualHours: clearActual ? null : before.actualHours,
   };
   if (args["dry-run"]) {
     output({ dryRun: true, task: summarize(page, "task"), before, after });
@@ -994,7 +989,9 @@ async function taskStatus(args) {
   }
 
   const properties = { ステータス: { status: { name: status } } };
-  if (status === "完了") properties.完了日 = { date: { start: args.date || today() } };
+  // 完了済みのタスクに実績だけを入れ直すときは、今の完了日を残す。今日の日付で上書きすると、いつ終えたかが消える。
+  const doneDate = page.properties?.ステータス?.status?.name === "完了" ? page.properties?.完了日?.date?.start : null;
+  if (status === "完了") properties.完了日 = { date: { start: args.date || doneDate || today() } };
   if (actual !== undefined) properties.実績工数h = { number: actual };
   if (args["dry-run"]) {
     output({ dryRun: true, task: summarize(page, "task"), properties });
@@ -1296,12 +1293,13 @@ if (!command || !COMMANDS[command]) {
   project-status <PJ-12> --status <ステータス> [--date YYYY-MM-DD] [--dry-run]
                  完了にするのは、すべてのタスクが完了し、子のないタスクに実績がそろってから。完了日も入れる
   task-get       <TSK-12|URL|名前>   子タスクと、本文に紐付けた PR の URL も返す
-  task-update    <TSK-12> [--name <名前>] [--parent <TSK-3> | --no-parent] [--clear-estimate]
-                 [--clear-actual] [--dry-run]
+  task-update    <TSK-12> [--name <名前>] [--parent <TSK-3>] [--clear-estimate] [--clear-actual]
+                 [--dry-run]
                  既存のタスクの名前と親を直し、子の見積と、子のある親の実績を消す。直した後の形を確かめる
   task-estimate  <TSK-12> --estimate <h> [--dry-run]   親の見積を直す。子には入れない
   task-status    <TSK-12> --status 未着手|進行中|レビュー|完了|保留 [--actual <h>] [--dry-run]
                  完了にするときは --actual が必須（子のないタスク）。子のある親は子の実績がそろうまで完了にできない
+                 完了日は --date か今日。既に完了したタスクなら、--date が無ければ今の完了日を残す
   task-link-pr   <TSK-12> --url <PR の URL> [--title <PR タイトル>] [--dry-run]
   task-assign    <TSK-12> --assignee <氏名|me> [--dry-run]   担当者を入れ替える
   task-archive   <TSK-12> [--dry-run]   ゴミ箱へ移す。UI から元へ戻せる
