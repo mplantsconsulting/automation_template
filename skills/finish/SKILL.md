@@ -29,7 +29,7 @@ allowed-tools: Read, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*
 ### 見積と実績をまとめる
 
 3. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-estimate $0 --dry-run` と `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-status $0 --status 完了 --dry-run` で、親ごとの見積と実績、合計、実績 ÷ 見積を出す。あわせて、`project-get` の子タスクから種別ごとの実績の合計を出す。基準を直すときの材料になる（[rules/estimate.md](../../rules/estimate.md) の「基準の見直し」）。
-4. `node ${CLAUDE_PLUGIN_ROOT}/scripts/worklog.mjs --by-task` で、PR のあるタスクごとに、会話の履歴から出した作業時間を出す。`project-get` の子のないタスクの `actualHours` と並べ、差が大きいタスク（目安：2 倍以上か半分以下）に印を付ける。履歴は約 30 日で消えるので、`historySince` より前に始めたタスクは履歴の値が少なく出る。そのことを表に添える。
+4. `node ${CLAUDE_PLUGIN_ROOT}/scripts/worklog.mjs --by-task` で、PR のあるタスクごとに、会話の履歴から出した作業時間を出す。`project-get` の子のないタスクの `actualHours` と並べ、差が大きいタスク（目安：2 倍以上か半分以下）に印を付ける。`recorded` が false のタスクは「記録なし」とし、印を付けない。`maybeTruncated` が true のタスクは、`historyKeptSince` より前の会話が保存期間を過ぎて消えていて、履歴の値が少なく出ている恐れがあると添える。
 5. 見積から大きく外れた親は、親の本文の「見積」に理由が残っているかを `body-get` で見る。残っていなければ、理由を手順 6 で聞く。
 
 ### 削減時間を確かめる

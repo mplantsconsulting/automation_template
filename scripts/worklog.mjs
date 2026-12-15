@@ -52,18 +52,41 @@ function localDate(ms) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function summarize(entries, gapMs) {
-  const times = entries.map((e) => e.time);
-  if (!times.length) return { hours: 0, minutes: 0, days: 0, sessions: 0, first: null, last: null };
+// 記録の始まり（keptSince）から 1 日以内に最初の会話があれば、それより前の会話が消えている恐れがある。
+const TRUNCATION_MARGIN_MS = 24 * 60 * 60_000;
+
+// 記録が無いときは hours を null にする。0 時間と区別し、候補として示さないため。
+export function summarize(entries, gapMs, keptSince = null) {
+  if (!entries.length) {
+    return { recorded: false, hours: null, minutes: null, days: 0, sessions: 0, first: null, last: null, maybeTruncated: false };
+  }
+  const times = entries.map((e) => e.time).sort((a, b) => a - b);
   const minutes = activeMinutes(times, gapMs);
+  const first = times[0];
   return {
+    recorded: true,
     hours: toHours(minutes),
     minutes: Math.round(minutes),
     days: new Set(times.map(localDate)).size,
     sessions: new Set(entries.map((e) => e.session)).size,
-    first: new Date(Math.min(...times)).toISOString(),
-    last: new Date(Math.max(...times)).toISOString(),
+    first: new Date(first).toISOString(),
+    last: new Date(times[times.length - 1]).toISOString(),
+    maybeTruncated: keptSince !== null && first - Date.parse(keptSince) < TRUNCATION_MARGIN_MS,
   };
+}
+
+// PR をタスクごとにまとめる。本文の 1 行目にタスクの無い PR は外す。
+export function groupByTask(prs) {
+  const tasks = new Map();
+  for (const pr of prs) {
+    const task = taskIdFromBody(pr.body);
+    if (!task) continue;
+    if (!tasks.has(task)) tasks.set(task, { task, branches: [], prs: [] });
+    const t = tasks.get(task);
+    if (!t.branches.includes(pr.headRefName)) t.branches.push(pr.headRefName);
+    t.prs.push(pr.url);
+  }
+  return tasks;
 }
 
 function listFiles(dir) {
@@ -78,12 +101,20 @@ function listFiles(dir) {
 }
 
 // 会話履歴を読み、リポジトリの中で交わした会話の時刻をブランチごとに集める。
+// keptSince は、残っている会話のファイルの更新日時のうち最も古いもの（リポジトリを問わない）。
+// Claude Code は更新日時が保存期間を過ぎた会話を消すので、これより後の会話はすべて残っている。
+// サブエージェントのファイル（会話のフォルダの下）は親の会話が残る間は古くても残るので、比べない。
+// これより前の会話は、ファイルごと消えたものがありうる。
 export async function collect(projectsDir, roots) {
   const byBranch = new Map();
-  let since = null;
+  let keptSince = null;
   const needles = roots.map((r) => `"cwd":${JSON.stringify(r)}`.slice(0, -1));
   for (const file of listFiles(projectsDir)) {
     const lines = readline.createInterface({ input: fs.createReadStream(file, "utf8"), crlfDelay: Infinity });
+    if (path.dirname(path.dirname(file)) === path.resolve(projectsDir)) {
+      const modified = fs.statSync(file).mtimeMs;
+      if (keptSince === null || modified < keptSince) keptSince = modified;
+    }
     for await (const line of lines) {
       if (!needles.some((n) => line.includes(n))) continue;
       let d;
@@ -95,13 +126,12 @@ export async function collect(projectsDir, roots) {
       if ((d.type !== "user" && d.type !== "assistant") || !d.timestamp || !isUnder(d.cwd, roots)) continue;
       const time = Date.parse(d.timestamp);
       if (Number.isNaN(time)) continue;
-      if (since === null || time < since) since = time;
       if (!d.gitBranch) continue;
       if (!byBranch.has(d.gitBranch)) byBranch.set(d.gitBranch, []);
       byBranch.get(d.gitBranch).push({ time, session: d.sessionId || file });
     }
   }
-  return { byBranch, since: since === null ? null : new Date(since).toISOString() };
+  return { byBranch, keptSince: keptSince === null ? null : new Date(keptSince).toISOString() };
 }
 
 function git(args, cwd) {
@@ -123,54 +153,64 @@ function pullRequests(cwd) {
     ["pr", "list", "--state", "all", "--limit", "500", "--json", "number,headRefName,body,url"],
     { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
   );
-  return JSON.parse(out).map((pr) => ({ ...pr, task: taskIdFromBody(pr.body), body: undefined }));
+  return JSON.parse(out);
 }
 
-function parseArgs(argv) {
-  const args = { branch: [] };
+const USAGE = "使い方: node worklog.mjs (--task <TSK-12> | --by-task | --branch <名前>...) [--gap <分>] [--repo <パス>]";
+
+// 引数を読む。値の無いオプション、知らないオプション、正の数でない --gap は、理由を付けて止める。
+export function parseArgs(argv) {
+  const args = { branch: [], gapMinutes: DEFAULT_GAP_MINUTES };
+  const valueOf = (i, name) => {
+    const value = argv[i + 1];
+    if (value === undefined || value.startsWith("--")) throw new Error(`--${name} に値が無い。${USAGE}`);
+    return value;
+  };
   for (let i = 0; i < argv.length; i += 1) {
-    const key = argv[i].replace(/^--/, "");
-    if (key === "by-task") args.byTask = true;
-    else if (key === "branch") args.branch.push(argv[(i += 1)]);
-    else args[key] = argv[(i += 1)];
+    const name = argv[i].replace(/^--/, "");
+    if (name === "by-task") {
+      args.byTask = true;
+      continue;
+    }
+    if (!["task", "branch", "gap", "repo"].includes(name)) throw new Error(`知らない引数: ${argv[i]}。${USAGE}`);
+    const value = valueOf(i, name);
+    i += 1;
+    if (name === "branch") args.branch.push(value);
+    else if (name === "gap") {
+      const minutes = Number(value);
+      if (!Number.isFinite(minutes) || minutes <= 0) throw new Error(`--gap は正の分数にする: ${value}`);
+      args.gapMinutes = minutes;
+    } else args[name] = value;
   }
+  if (!args.task && !args.byTask && !args.branch.length) throw new Error(USAGE);
   return args;
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (!args.task && !args.byTask && !args.branch.length) {
-    console.error("使い方: node worklog.mjs (--task <TSK-12> | --by-task | --branch <名前>...) [--gap <分>] [--repo <パス>]");
-    process.exit(1);
-  }
-  const gapMinutes = Number(args.gap ?? DEFAULT_GAP_MINUTES);
+  const { gapMinutes } = args;
   const gapMs = gapMinutes * 60_000;
   const repo = path.resolve(args.repo || process.cwd());
   const roots = repoRoots(repo);
   const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
-  const { byBranch, since } = await collect(path.join(configDir, "projects"), roots);
+  const { byBranch, keptSince } = await collect(path.join(configDir, "projects"), roots);
   const common = {
     gapMinutes,
-    historySince: since,
-    note: "Claude Code を使わなかった時間（打ち合わせ、手作業など）は入らない。historySince より前の会話は残っていない。",
+    historyKeptSince: keptSince,
+    note:
+      "Claude Code を使わなかった時間（打ち合わせ、手作業など）は入らない。" +
+      "historyKeptSince より後の会話はすべて残っていて、それより前は保存期間を過ぎて消えたものがある。maybeTruncated が true なら少なく出ている恐れがある。" +
+      "recorded が false なら、このブランチの会話が残っていない（別の PC や Codex で作業した、など）。",
   };
 
-  const of = (branches) => summarize(branches.flatMap((b) => byBranch.get(b) || []), gapMs);
+  const of = (branches) => summarize(branches.flatMap((b) => byBranch.get(b) || []), gapMs, keptSince);
 
   if (args.branch.length) {
     console.log(JSON.stringify({ ...common, branches: args.branch, ...of(args.branch) }, null, 2));
     return;
   }
 
-  const prs = pullRequests(roots[0]);
-  const tasks = new Map();
-  for (const pr of prs) {
-    if (!pr.task) continue;
-    if (!tasks.has(pr.task)) tasks.set(pr.task, { task: pr.task, branches: [], prs: [] });
-    const t = tasks.get(pr.task);
-    if (!t.branches.includes(pr.headRefName)) t.branches.push(pr.headRefName);
-    t.prs.push(pr.url);
-  }
+  const tasks = groupByTask(pullRequests(roots[0]));
 
   if (args.task) {
     const t = tasks.get(args.task);
