@@ -54,10 +54,40 @@ export function checkChildTiming(parentStatus) {
   return STARTED.includes(parentStatus) ? null : `親が着手されていない（${parentStatus || "ステータスなし"}）。子タスクは親に着手するときに作る。`;
 }
 
+// 既存のタスクを別の親の下へ移すときの確認（task-update）。新しく作る子と違い、完了した親の下へも移せる。
+// 問題が無ければ null、あれば理由を返す。
+const MOVABLE = [...STARTED, "完了"];
+export function checkParentChange({ taskId, taskProjectId, taskHasChildren, parent }) {
+  if (parent.id === taskId) return "自分自身を親にできない。";
+  if (parent.hasParent) return "親にするタスクが、ほかのタスクの子になっている。タスクは親と子の 2 段にする。";
+  if (taskHasChildren) return "子のあるタスクは、ほかの親の子にできない。タスクは親と子の 2 段にする。先に子を別の親へ移す。";
+  if (parent.projectId !== taskProjectId) return "親と子のプロジェクトが違う。";
+  if (!MOVABLE.includes(parent.status)) {
+    return `親が着手されていない（${parent.status || "ステータスなし"}）。子の行は、着手した親の下にだけ置く。先に親のステータスを直すか、子を親の本文の箇条書きに戻す。`;
+  }
+  return null;
+}
+
 // Notion の列の名前を、全角と半角、末尾の単位（（h））の違いを無視して探す。
 // 削減時間の列は「自動化前月間作業時間（h）」「自動化後月間作業時間（ｈ）」のように表記が揺れていて、
 // 名前を決め打ちすると、画面で名前を直したときに書き込めなくなるため。見つからなければ null を返す。
 export function findPropertyName(names, base) {
   const key = (name) => String(name).normalize("NFKC").replace(/\s+/g, "").replace(/\(h\)$/i, "");
   return names.find((name) => key(name) === key(base)) || null;
+}
+
+// 既存のタスクの見積と実績を直すときの確認（task-update）。見積は親だけ、実績は子のないタスクだけに入れる
+// （rules/notion.md の「見積と実績の入れ先」）。isChild は直した後に親があるか。問題が無ければ null、あれば理由を返す。
+export function checkUpdateHours({ isChild, hasChildren, estimateHours, actualHours, clearEstimate, clearActual }) {
+  if (clearEstimate) {
+    if (!isChild) return "親の見積は消さない。直すときは task-estimate を使う。";
+    if (estimateHours === null) return "見積が入っていない。";
+  } else if (isChild && estimateHours !== null) {
+    return "子に見積を残さない。--clear-estimate を付け、値は親の見積と、親の本文の「見積」へ移す。";
+  }
+  if (clearActual) {
+    if (!hasChildren) return "子のないタスクの実績は消さない。実績はそのタスクに入れる。";
+    if (actualHours === null) return "実績が入っていない。";
+  }
+  return null;
 }

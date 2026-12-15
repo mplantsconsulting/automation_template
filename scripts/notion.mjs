@@ -10,8 +10,8 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { compareAccess, normalizeId, ROLE_DATABASES } from "./notion-access.mjs";
-import { bodyBlocks, findSection, headingLevel, plain, richText, richToMarkdown } from "./notion-body.mjs";
-import { checkChildTiming, checkTaskName, findPropertyName, ME, matchNames, resolveMe } from "./notion-names.mjs";
+import { bodyBlocks, findSection, headingLevel, plain, REWRITABLE_TYPES, richText, richToMarkdown } from "./notion-body.mjs";
+import { checkChildTiming, checkParentChange, checkTaskName, checkUpdateHours, findPropertyName, ME, matchNames, resolveMe } from "./notion-names.mjs";
 import { parseGitHubRemote } from "./notion-repo.mjs";
 import { isRetryable, MAX_ATTEMPTS, retryDelayMs } from "./notion-retry.mjs";
 
@@ -263,6 +263,7 @@ function parseHours(label, value) {
 }
 
 const parentIdOf = (page) => page.properties?.親アイテム?.relation?.[0]?.id || null;
+const projectIdOf = (page) => page.properties?.プロジェクト?.relation?.[0]?.id || null;
 
 function parseArgs(argv) {
   const args = { _: [] };
@@ -312,7 +313,19 @@ const PROJECT_SOURCE_HEADING = "案件資料（原文）";
 
 const kindOf = (reference) => (/^TSK-/i.test(reference || "") ? "task" : "project");
 
+// 本文の文章から作り直せるブロックか。中に作り直せないもの（画像など）を含むブロックも、消さずに残す。
+async function rewritable(block) {
+  if (!REWRITABLE_TYPES.has(block.type)) return false;
+  if (!block.has_children || block.type === "table") return true;
+  for (const child of await listChildren(block.id)) {
+    if (!(await rewritable(child))) return false;
+  }
+  return true;
+}
+
 // 既存の本文を消して書き直す。Markdown の変換を直したあとに使う。
+// 子ページ、データベース、画像やファイルなど、文章から作り直せないブロックは消さずに残す。
+// 消すと子ページやデータベースがゴミ箱へ移るため。残したブロックの後ろに、書き直した本文が入る。
 async function bodySet(args) {
   if (!args.md) fail("--md は必須。");
   if (!fs.existsSync(args.md)) fail(`${args.md} が見つからない。`);
@@ -324,24 +337,30 @@ async function bodySet(args) {
   // --append は既存の本文を残し、末尾へ足す。プロジェクトの本文（案件資料）に節を足すときに使う。
   const append = Boolean(args.append);
   // 100 ブロックを超える本文も消し切るため、最後のページまで読む。
-  const existing = { results: append ? [] : await listChildren(page.id) };
+  const remove = [];
+  const keep = [];
+  for (const child of append ? [] : await listChildren(page.id)) {
+    ((await rewritable(child)) ? remove : keep).push(child);
+  }
+  const kept = keep.map((b) => b.type);
   if (args["dry-run"]) {
     output({
       dryRun: true,
       page: summarize(page, kind),
       append,
-      removeBlocks: existing.results.length,
+      removeBlocks: remove.length,
+      keepBlocks: kept,
       addBlocks: blocks.length,
       types: [...new Set(blocks.map((b) => b.type))],
     });
     return;
   }
 
-  for (const child of existing.results) {
+  for (const child of remove) {
     await notion(`/blocks/${child.id}`, "DELETE");
   }
   await appendBlocks(page.id, blocks);
-  output({ ...summarize(page, kind), removedBlocks: existing.results.length, addedBlocks: blocks.length });
+  output({ ...summarize(page, kind), removedBlocks: remove.length, keptBlocks: kept, addedBlocks: blocks.length });
 }
 
 // ---- 本文の読み取りと節の差し替え ----------------------------------------
@@ -386,7 +405,8 @@ async function blocksToMarkdown(blocks, indent = "") {
         lines.push("---");
         break;
       case "child_page":
-        lines.push(`${indent}@${value.title}`);
+        // 子ページはブロックの id がページの id になる。「資料」からメンションで引けるよう id を出す。
+        lines.push(`${indent}（child_page @{${b.id}|${String(value.title).replace(/[{}|]/g, "")}}）`);
         break;
       case "table": {
         const rows = await listChildren(b.id);
@@ -674,6 +694,7 @@ async function projectGet(args) {
       type: t.properties?.タスク種別?.select?.name || null,
       estimateHours: t.properties?.見積工数h?.number ?? null,
       actualHours: t.properties?.実績工数h?.number ?? null,
+      doneDate: t.properties?.完了日?.date?.start || null,
       url: t.url,
     })),
   });
@@ -853,6 +874,82 @@ async function taskGet(args) {
   });
 }
 
+// 既存のタスクを、親と子の 2 段、名前の番号、見積と実績の入れ先（rules/notion.md）に合わせて直す（/arrange）。
+// 新しく作るタスクと同じ決まりを、直した後の形に当てる。
+async function taskUpdate(args) {
+  for (const key of ["name", "parent"]) {
+    if (args[key] === true) fail(`--${key} には値を渡す。`);
+  }
+  const page = await resolvePage("task", args._[0]);
+  const children = page.properties?.サブアイテム?.relation || [];
+  const currentParentId = parentIdOf(page);
+  const currentParent = currentParentId ? await notion(`/pages/${currentParentId}`) : null;
+  const properties = {};
+
+  // 直した後の親。名前の番号と、見積を残してよいかを、この親で確かめる。
+  let parentPage = currentParent;
+  if (args.parent) {
+    const target = await resolvePage("task", args.parent);
+    const error = checkParentChange({
+      taskId: page.id,
+      taskProjectId: projectIdOf(page),
+      taskHasChildren: children.length > 0,
+      parent: {
+        id: target.id,
+        hasParent: Boolean(parentIdOf(target)),
+        projectId: projectIdOf(target),
+        status: target.properties?.ステータス?.status?.name || null,
+      },
+    });
+    if (error) fail(error);
+    parentPage = target;
+    properties.親アイテム = { relation: [{ id: target.id }] };
+  }
+
+  const before = {
+    name: titleOf(page, "task"),
+    parent: currentParent ? uniqueIdOf(currentParent) : null,
+    estimateHours: page.properties?.見積工数h?.number ?? null,
+    actualHours: page.properties?.実績工数h?.number ?? null,
+  };
+  const name = args.name ?? before.name;
+  if (args.name || args.parent) {
+    const nameError = checkTaskName(name, parentPage ? titleOf(parentPage, "task") : null);
+    if (nameError) fail(args.name ? nameError : `${nameError} --name で名前も直す。`);
+  }
+  if (args.name) properties[TITLE.task] = { title: [{ text: { content: String(args.name) } }] };
+
+  const clearEstimate = Boolean(args["clear-estimate"]);
+  const clearActual = Boolean(args["clear-actual"]);
+  const hoursError = checkUpdateHours({
+    isChild: Boolean(parentPage),
+    hasChildren: children.length > 0,
+    estimateHours: before.estimateHours,
+    actualHours: before.actualHours,
+    clearEstimate,
+    clearActual,
+  });
+  if (hoursError) fail(hoursError);
+  if (clearEstimate) properties.見積工数h = { number: null };
+  if (clearActual) properties.実績工数h = { number: null };
+  if (!Object.keys(properties).length) {
+    fail("直すものが無い。--name、--parent、--clear-estimate、--clear-actual のどれかを渡す。");
+  }
+
+  const after = {
+    name,
+    parent: parentPage ? uniqueIdOf(parentPage) : null,
+    estimateHours: clearEstimate ? null : before.estimateHours,
+    actualHours: clearActual ? null : before.actualHours,
+  };
+  if (args["dry-run"]) {
+    output({ dryRun: true, task: summarize(page, "task"), before, after });
+    return;
+  }
+  const updated = await notion(`/pages/${page.id}`, "PATCH", { properties });
+  output({ ...summarize(updated, "task"), before, after });
+}
+
 // 親の見積を直す。重複や過剰な範囲を消したとき（rules/estimate.md）に使う。
 async function taskEstimate(args) {
   const estimate = parseHours("--estimate", args.estimate);
@@ -892,7 +989,9 @@ async function taskStatus(args) {
   }
 
   const properties = { ステータス: { status: { name: status } } };
-  if (status === "完了") properties.完了日 = { date: { start: args.date || today() } };
+  // 完了済みのタスクに実績だけを入れ直すときは、今の完了日を残す。今日の日付で上書きすると、いつ終えたかが消える。
+  const doneDate = page.properties?.ステータス?.status?.name === "完了" ? page.properties?.完了日?.date?.start : null;
+  if (status === "完了") properties.完了日 = { date: { start: args.date || doneDate || today() } };
   if (actual !== undefined) properties.実績工数h = { number: actual };
   if (args["dry-run"]) {
     output({ dryRun: true, task: summarize(page, "task"), properties });
@@ -1159,6 +1258,7 @@ const COMMANDS = {
   "project-status": projectStatus,
   "task-create": taskCreate,
   "task-get": taskGet,
+  "task-update": taskUpdate,
   "task-estimate": taskEstimate,
   "task-status": taskStatus,
   "task-link-pr": taskLinkPr,
@@ -1188,14 +1288,18 @@ if (!command || !COMMANDS[command]) {
                  親ごとの見積と子の実績を並べ、親の見積の合計を予想開発時間へ入れる
   task-create    --project <PJ-12> --name <名前> [--kind 開発|PM] [--type <タスク種別>]
                  [--priority 高|中|低] [--assignee <氏名|me>] [--due YYYY-MM-DD]
-                 [--body <説明>] [--dry-run]
+                 [--status <ステータス>] [--body <説明>] [--dry-run]
                  (--estimate <h> | --parent <TSK-3>)   見積は親だけ。子には入れない
   project-status <PJ-12> --status <ステータス> [--date YYYY-MM-DD] [--dry-run]
                  完了にするのは、すべてのタスクが完了し、子のないタスクに実績がそろってから。完了日も入れる
   task-get       <TSK-12|URL|名前>   子タスクと、本文に紐付けた PR の URL も返す
+  task-update    <TSK-12> [--name <名前>] [--parent <TSK-3>] [--clear-estimate] [--clear-actual]
+                 [--dry-run]
+                 既存のタスクの名前と親を直し、子の見積と、子のある親の実績を消す。直した後の形を確かめる
   task-estimate  <TSK-12> --estimate <h> [--dry-run]   親の見積を直す。子には入れない
   task-status    <TSK-12> --status 未着手|進行中|レビュー|完了|保留 [--actual <h>] [--dry-run]
                  完了にするときは --actual が必須（子のないタスク）。子のある親は子の実績がそろうまで完了にできない
+                 完了日は --date か今日。既に完了したタスクなら、--date が無ければ今の完了日を残す
   task-link-pr   <TSK-12> --url <PR の URL> [--title <PR タイトル>] [--dry-run]
   task-assign    <TSK-12> --assignee <氏名|me> [--dry-run]   担当者を入れ替える
   task-archive   <TSK-12> [--dry-run]   ゴミ箱へ移す。UI から元へ戻せる
@@ -1206,7 +1310,8 @@ if (!command || !COMMANDS[command]) {
   project-savings <PJ-12> --before <h> --after <h> [--answer] [--dry-run]
                  自動化の前と後の月の作業時間を入れる。完了後の先方の回答は --answer を付ける
   body-set       <PJ-12|TSK-12> --md <Markdown のパス> [--append] [--dry-run]
-                 既存の本文を消して書き直す。--append なら末尾へ足す
+                 既存の本文を消して書き直す。--append なら末尾へ足す。
+                 子ページ、データベース、画像やファイルは消さずに残し、その後ろに書く
   body-get       <PJ-12|TSK-12>   本文を Markdown に近い形で読む。ページメンションは @{<pageId>|タイトル} で出し、body-section で書き戻せる
   body-section   <PJ-12|TSK-12> --heading <見出し> --md <中身のパス> [--new-heading <見出し>]
                  [--append] [--dry-run]
