@@ -1,7 +1,7 @@
 ---
 description: PR を 11 の観点とすべての変更ファイルについて漏れなくレビューし、見た範囲を表で示す
 argument-hint: <PR 番号 | 省略時は今のブランチの差分>
-allowed-tools: Read, Glob, Grep, Bash(git diff:*), Bash(git log:*), Bash(git fetch:*), Bash(git show:*), Bash(git grep:*), Bash(git branch:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh repo view:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*)
+allowed-tools: Read, Glob, Grep, Bash(git diff:*), Bash(git log:*), Bash(git fetch:*), Bash(git show:*), Bash(git grep:*), Bash(git branch:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh repo view:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-get:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-get:*)
 ---
 
 `rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
@@ -20,7 +20,7 @@ PR `$0` をレビューする。観点、指摘の書き方、PR への書き込
    `$0` が省略された場合は、今のブランチの PR を `gh pr view --json number,baseRefName` で探す。PR が無ければ、`gh repo view --json defaultBranchRef` で既定のブランチ（案件のリポジトリでは `dev`）を調べ、そのブランチとの差分を対象にする。`main` と決め打ちしない。
 2. PR の変更後のファイルを読めるようにする。今のブランチが PR のブランチで、リモートと同じなら、手元のファイルをそのまま読む。そうでなければ `git fetch origin pull/$0/head:review-$0` で取り込み、`git show review-$0:<パス>` で読み、`git grep <語> review-$0` で参照を探す。手元のファイルを PR の内容として読まない。
 3. 変えたファイルを `gh pr diff $0 --name-only` で一覧にする（PR が無ければ `git diff --name-only <既定のブランチ>...`）。この一覧が、手順 13 のファイルの表の行になる。
-4. 目的と範囲を読む。PR の本文の 1 行目 `タスク: [TSK-000 …]` から番号を取り、`node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-get <TSK-000>` と `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-get <TSK-000>` で、タスクの説明、目的、範囲を読む。親タスクがあれば、親の本文の「目的」も読む。タスクの行が無い PR は、PR の本文の概要を目的とする。Notion を読めなければ、観点 1 を「未確認」とする。
+4. 目的と範囲を読む。PR の本文の 1 行目 `タスク: [TSK-000 …]` から番号を取り、`node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-get <TSK-000>` と `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-get <TSK-000>` で、タスクの説明、目的、範囲を読む。親タスクがあれば、親の本文の「目的」も読む。タスクの行が無い PR は、PR の本文の概要を目的とする。Notion を読めなければ（トークンが無い、届かない、Codex で使っている、など）、観点 1 を「未確認」とし、レビューは続ける。`notion.mjs` が「ここで止めて」と出しても、このレビューでは止まらない。レビューで Notion に書き込まない。
 5. 案件の設計文書（`docs/`）があれば、変えたファイルに関わる節を読む。
 
 ### 当てるルールを決める
@@ -30,7 +30,7 @@ PR `$0` をレビューする。観点、指摘の書き方、PR への書き込
 
 ### 見る
 
-8. 変えたファイルを 1 つずつ読む。差分だけで判断せず、変えたファイルの前後と、変えたファイルを参照している場所も読む。ファイルごとに、当てた観点を控える。
+8. 変えたファイルを 1 つずつ読む。差分だけで判断せず、変えたファイルの前後と、変えたファイルを参照している場所も読む。ファイルごとに、当てた観点を控える。消したファイルと名前を変えたファイルは、差分で消えた中身を読み、移した先があるかを検索して確かめる。
 9. [rules/review.md](../../rules/review.md) の「観点」の 11 の観点を、表の順にすべて見る。手順 7 のルールの必須と推奨の項目は、1 項目ずつ照らし、項目が属する観点に入れる。
    - 正しさ（観点 2）は、手順やルールなら実際にその順に進めてみて、矛盾や行き止まりがないかを確かめる。
    - 互換性と移行（観点 5）は、名前、引数、出力の形、既定値、ファイルの場所を変えたところを差分から拾い、それを使っている場所（このリポジトリの中、利用者、ほかのリポジトリ）を検索して確かめる。
@@ -58,6 +58,7 @@ PR `$0` をレビューする。観点、指摘の書き方、PR への書き込
     | ファイル | 読んだ | 当てた観点 | 指摘 |
     | --- | --- | --- | --- |
     | src/import.ts | 読んだ | 2、3、5、9、10 | 1 |
+    | docs/old.md | 読んだ（削除） | 5、11 | なし |
     | package-lock.json | 読まない（ロックファイル） | 8 | なし |
 
 15. 直すかどうかは利用者に聞く。
