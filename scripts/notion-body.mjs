@@ -123,6 +123,25 @@ export function bodyBlocks(text) {
   return blocks;
 }
 
+// body-set が消して書き直してよいブロックの種類。本文の文章から作り直せるものだけにする。
+// 子ページ、データベース、画像やファイルなどは、消すとページごとゴミ箱へ移るか中身が失われるので残す。
+export const REWRITABLE_TYPES = new Set([
+  "paragraph",
+  "heading_1",
+  "heading_2",
+  "heading_3",
+  "bulleted_list_item",
+  "numbered_list_item",
+  "to_do",
+  "toggle",
+  "quote",
+  "callout",
+  "code",
+  "divider",
+  "table",
+  "table_row",
+]);
+
 // 本文を読むときの、Markdown に近い形への変換。
 // ページメンションは @{<pageId>|タイトル} にし、そのまま body-section へ書き戻せるようにする。それ以外のメンションは `@名前` になる。
 export function richToMarkdown(rich) {

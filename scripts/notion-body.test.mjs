@@ -2,7 +2,7 @@
 // 実行: node --test scripts/
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bodyBlocks, findSection, isSameHeading, richText, richToMarkdown } from "./notion-body.mjs";
+import { bodyBlocks, findSection, isSameHeading, REWRITABLE_TYPES, richText, richToMarkdown } from "./notion-body.mjs";
 
 // Notion の API が返すブロックの形に合わせた最小の例。
 const rich = (text) => [{ type: "text", plain_text: text }];
@@ -156,4 +156,16 @@ test("body-get が書き出したリンクを書き戻すと、同じリンク�
   const parts = [{ type: "text", plain_text: "TSK-666", href: "https://app.notion.com/p/abc" }];
 
   assert.deepEqual(richText(richToMarkdown(parts)), [{ text: { content: "TSK-666", link: { url: "https://app.notion.com/p/abc" } } }]);
+});
+
+test("body-set は、本文の文章から作れる種類のブロックだけを書き直す", () => {
+  for (const b of bodyBlocks("# 見出し\n\n文\n- 箇条\n1. 番号\n> 引用\n---\n| a | b |\n| --- | --- |\n| 1 | 2 |\n```\nx\n```")) {
+    assert.ok(REWRITABLE_TYPES.has(b.type), b.type);
+  }
+});
+
+test("子ページ、データベース、画像やファイルは書き直さずに残す", () => {
+  for (const type of ["child_page", "child_database", "unsupported", "image", "file", "pdf", "link_to_page", "synced_block", "column_list"]) {
+    assert.ok(!REWRITABLE_TYPES.has(type), type);
+  }
 });

@@ -54,6 +54,20 @@ export function checkChildTiming(parentStatus) {
   return STARTED.includes(parentStatus) ? null : `親が着手されていない（${parentStatus || "ステータスなし"}）。子タスクは親に着手するときに作る。`;
 }
 
+// 既存のタスクを別の親の下へ移すときの確認（task-update）。新しく作る子と違い、完了した親の下へも移せる。
+// 問題が無ければ null、あれば理由を返す。
+const MOVABLE = [...STARTED, "完了"];
+export function checkParentChange({ taskId, taskProjectId, taskHasChildren, parent }) {
+  if (parent.id === taskId) return "自分自身を親にできない。";
+  if (parent.hasParent) return "親にするタスクが、ほかのタスクの子になっている。タスクは親と子の 2 段にする。";
+  if (taskHasChildren) return "子のあるタスクは、ほかの親の子にできない。タスクは親と子の 2 段にする。先に子を別の親へ移す。";
+  if (parent.projectId !== taskProjectId) return "親と子のプロジェクトが違う。";
+  if (!MOVABLE.includes(parent.status)) {
+    return `親が着手されていない（${parent.status || "ステータスなし"}）。子の行は、着手した親の下にだけ置く。先に親のステータスを直すか、子を親の本文の箇条書きに戻す。`;
+  }
+  return null;
+}
+
 // Notion の列の名前を、全角と半角、末尾の単位（（h））の違いを無視して探す。
 // 削減時間の列は「自動化前月間作業時間（h）」「自動化後月間作業時間（ｈ）」のように表記が揺れていて、
 // 名前を決め打ちすると、画面で名前を直したときに書き込めなくなるため。見つからなければ null を返す。

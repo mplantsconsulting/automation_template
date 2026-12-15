@@ -2,7 +2,7 @@
 // 実行: node --test scripts/
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkChildTiming, checkTaskName, findPropertyName, matchNames, normalizeName, resolveMe } from "./notion-names.mjs";
+import { checkChildTiming, checkParentChange, checkTaskName, findPropertyName, matchNames, normalizeName, resolveMe } from "./notion-names.mjs";
 
 test("me は、NOTION_ME があればその名前にする", () => {
   assert.equal(resolveMe("me", { envName: "山田太郎", gitName: "yamada" }), "山田太郎");
@@ -87,4 +87,34 @@ test("全角と半角の単位の違いを無視して列を探す", () => {
 
 test("同じ名前の列が無ければ null を返し、似た名前の列に当てない", () => {
   assert.equal(findPropertyName(["自動化前月間作業時間（h）"], "月間作業時間"), null);
+});
+
+const move = (parent, task = {}) =>
+  checkParentChange({
+    taskId: "t",
+    taskProjectId: "p",
+    taskHasChildren: false,
+    ...task,
+    parent: { id: "a", hasParent: false, projectId: "p", status: "進行中", ...parent },
+  });
+
+test("着手した親か完了した親の下へは、既存のタスクを移せる", () => {
+  assert.equal(move({}), null);
+  assert.equal(move({ status: "レビュー" }), null);
+  assert.equal(move({ status: "完了" }), null);
+});
+
+test("着手していない親の下へは移さない", () => {
+  assert.match(move({ status: "未着手" }), /着手されていない/);
+  assert.match(move({ status: null }), /ステータスなし/);
+});
+
+test("3 段になる移し方は止める", () => {
+  assert.match(move({ hasParent: true }), /2 段/);
+  assert.match(move({}, { taskHasChildren: true }), /2 段/);
+});
+
+test("自分自身や、別のプロジェクトの親の下へは移さない", () => {
+  assert.match(move({ id: "t" }), /自分自身/);
+  assert.match(move({ projectId: "q" }), /プロジェクトが違う/);
 });
