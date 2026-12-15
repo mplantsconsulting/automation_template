@@ -662,6 +662,7 @@ async function projectGet(args) {
     ...summarize(page, "project"),
     status: page.properties?.ステータス?.status?.name || null,
     client: (page.properties?.クライアント?.relation || []).length,
+    repos: await linkedRepos(page),
     me: resolveMe(ME, { envName: process.env.NOTION_ME, gitName: gitUserName() }),
     tasks: tasks.map((t) => ({
       id: uniqueIdOf(t),
@@ -780,6 +781,20 @@ async function taskCreate(args) {
   output({ ...summarize(page, "task"), ...(repaired.length ? { repaired } : {}) });
 }
 
+// プロジェクトに紐付いたリポジトリを返す。task-get は作業する場所を、project-get はリポジトリを作るかを決めるのに使う。
+async function linkedRepos(projectPage) {
+  const repos = [];
+  for (const rel of projectPage.properties?.リポジトリ?.relation || []) {
+    const repoPage = await notion(`/pages/${rel.id}`);
+    repos.push({
+      name: titleOf(repoPage, "repo"),
+      url: repoPage.properties?.URL?.url || null,
+      defaultBranch: plain(repoPage.properties?.["デフォルトブランチ"]?.rich_text) || null,
+    });
+  }
+  return repos;
+}
+
 async function taskGet(args) {
   const page = await resolvePage("task", args._[0]);
   const projectRel = page.properties?.プロジェクト?.relation || [];
@@ -788,14 +803,7 @@ async function taskGet(args) {
   if (projectRel.length) {
     const projectPage = await notion(`/pages/${projectRel[0].id}`);
     project = summarize(projectPage, "project");
-    for (const rel of projectPage.properties?.リポジトリ?.relation || []) {
-      const repoPage = await notion(`/pages/${rel.id}`);
-      repos.push({
-        name: titleOf(repoPage, "repo"),
-        url: repoPage.properties?.URL?.url || null,
-        defaultBranch: plain(repoPage.properties?.["デフォルトブランチ"]?.rich_text) || null,
-      });
-    }
+    repos = await linkedRepos(projectPage);
   }
   // PR 本文の 2 行目に親タスクを書くため、親があれば返す（rules/git.md）
   const parentRel = page.properties?.親アイテム?.relation || [];
@@ -1175,7 +1183,7 @@ if (!command || !COMMANDS[command]) {
                  [--reviewer <氏名>] [--repo <リポジトリ名>] [--start YYYY-MM-DD]
                  [--due YYYY-MM-DD] [--priority 高|中|低] [--kind ショット|ランニング]
                  [--md <案件資料のパス>] [--note <備考>] [--status <ステータス>] [--dry-run]
-  project-get    <PJ-12|URL|名前>
+  project-get    <PJ-12|URL|名前>   紐付いたリポジトリとタスクも返す
   project-estimate <PJ-12> [--dry-run]
                  親ごとの見積と子の実績を並べ、親の見積の合計を予想開発時間へ入れる
   task-create    --project <PJ-12> --name <名前> [--kind 開発|PM] [--type <タスク種別>]
