@@ -17,7 +17,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/
 ### 受け取る
 
 1. 追加の内容を受け取る。`$0` があればそのファイルを読む。無く、呼んだときのメッセージにも内容が無ければ、最初の返答で「追加の内容を、ファイルのパス、貼り付け、口頭のどれかで教えてください」とだけ聞く。
-2. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs repo-get` で、今いるリポジトリに紐付いたプロジェクトを決める。`projects` のうち完了していないものが 1 件ならそれを使う。0 件か複数なら、手順 5 の確認で候補を示して聞く。
+2. `node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs repo-get` で、今いるリポジトリに紐付いたプロジェクトを決める。`projects` のうち完了していないものが 1 件ならそれを使う。0 件か複数なら、手順 3 へ進む前に、候補を示してプロジェクトを聞く。手順 1 で内容も聞くときは、同じ問いにまとめる。プロジェクトが決まるまで、手順 3 以降に進まない。
 
 ### 照らす
 
@@ -63,7 +63,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/
    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-set TSK-000 --md <本文のパス>
    ```
 
-8. 親の範囲を広げるときは、見積と、本文の「目的」「見積」「子タスク」を直す。着手済みの親には子の行を足し、「進め方」も直す。追加の経緯は、親の「決定事項と未決事項」の末尾に足す。
+8. 親の範囲を広げるときは、見積と、本文の「目的」「見積」「子タスク」「進め方」を直す。子を足したら、着手前の親でも「進め方」を直す（[rules/notion.md](../../rules/notion.md) の「親タスク」）。着手済みの親には子の行を足す。追加の経緯は、親の「決定事項と未決事項」の末尾に足す。
 
    ```bash
    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-estimate TSK-000 --estimate 20
@@ -72,16 +72,20 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/
    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-create --project PJ-000 --parent TSK-000 \
      --name "2-4. 追加の作業" --kind 開発 --priority 中 --assignee me          # 着手済みの親だけ
    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section TSK-000 --heading 子タスク --md <子タスクのパス>
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section TSK-000 --heading 進め方 --md <進め方のパス>
    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section TSK-000 --heading 決定事項と未決事項 --append --md <経緯のパス>
    ```
 
 9. プロジェクトを直す。予想開発時間を親の見積の合計にし、本文の「見積」を書き換え、「要件の概要」の末尾に追加の内容を、日付と合意した相手を付けて足す。削減時間やマイルストーンを直すと決めたときだけ、それも直す。
 
+   削減時間を直すときは、`project-savings` が前と後の月の時間を丸ごと置き換えることに気をつける。先に `--dry-run` を付けて今の値（`previous`）を出し、それに増える業務の前と後の月の時間を足した合計を入れる。本文の「削減時間の見積」の内訳には、増える業務の行と前提を足す。
+
    ```bash
    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-estimate PJ-000
    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section PJ-000 --heading 見積 --md <見積のパス>
    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section PJ-000 --heading 要件の概要 --append --md <追加の内容のパス>
-   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-savings PJ-000 --before <時間> --after <時間>     # 削減時間を直すときだけ
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs project-savings PJ-000 --before <今の前 + 増える分> --after <今の後 + 増える分>   # 削減時間を直すときだけ
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section PJ-000 --heading 削減時間の見積 --append --md <増える業務の行と前提のパス>   # 同上
    ```
 
 10. 足した親と子、直した親、見積の合計の前と後を報告する。足した親に着手するときは `/ccg:split` で子の行を作ることを伝える。
