@@ -24,7 +24,7 @@ allowed-tools: Read, Skill, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*
 
    | 状態 | 次のコマンド |
    | --- | --- |
-   | `repo-get` が失敗した（git のリポジトリでない、GitHub のリモートが無い）か、`found` が false | 新しい案件なら `/ccg:start`。この案件のプロジェクトが Notion に既にあるなら `/ccg:repo` で紐付ける。どちらかを利用者に聞く |
+   | `repo-get` が失敗した（git のリポジトリでない、GitHub のリモートが無い）か、`found` が false | `/ccg:start`。新しい案件なら資料から、この案件のプロジェクトが Notion に既にあるなら入口 3 でリポジトリだけを紐付ける |
    | `projects` が空か、すべて完了 | `/ccg:start`（Notion に既にあるなら入口 3） |
    | プロジェクトに親タスクが無い | `/ccg:start`（入口 3） |
    | 自分のタスクのうち `レビュー` で、PR がマージ済み | `/ccg:done` |

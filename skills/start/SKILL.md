@@ -1,7 +1,7 @@
 ---
-description: 案件資料（ファイル、貼り付け、口頭の説明のどれでもよい）から、利用者と 4 往復して、Notion のプロジェクト、削減時間、親タスクと見積、子タスクの案を作る
+description: 案件資料（ファイル、貼り付け、口頭の説明のどれでもよい）から、利用者と 4 往復して、Notion のプロジェクト、削減時間、親タスクと見積、子タスクの案を作り、コードを書く案件なら案件のリポジトリも作る
 argument-hint: [案件資料のパス] [クライアント名]
-allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*)
+allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs:*), Bash(gh repo view:*), Bash(gh repo create:*), Bash(gh repo edit:*), Bash(git:*), Bash(mkdir:*), Bash(cp:*), Bash(ls:*)
 ---
 
 `rules/`、`reference/`、`templates/`、`aws/` は、作業中のリポジトリではなく、このプラグインの `${CLAUDE_PLUGIN_ROOT}` の下にある。この手順のリンク先もそこから開く。Claude Code 以外でこのファイルを開いた場合は、`${CLAUDE_PLUGIN_ROOT}` を automation_template の場所と、`$0`、`$1` を 1 番目、2 番目の引数と読み替える。
@@ -19,7 +19,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/
 | 1 | 要件の理解 | なし |
 | 2 | プロジェクトと削減時間 | プロジェクト（本文）、案件資料の子ページ、削減時間の列 |
 | 3 | 親タスクと目的 | なし |
-| 4 | 見積と子タスクの案 | 親タスク（子タスクの案を含む本文）、予想開発時間、プロジェクトの本文の「見積」 |
+| 4 | 見積と子タスクの案、リポジトリ | 親タスク（子タスクの案を含む本文）、予想開発時間、プロジェクトの本文の「見積」。作るときは案件のリポジトリと、Notion のリポジトリの行 |
 
 **このコマンドでは子タスクの行を作らない。** 子は着手までに変わりうるので、親に着手するときに `/ccg:split` で行にする（[rules/notion.md](../../rules/notion.md) の「タスク」）。
 
@@ -47,7 +47,7 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/
 
 ### 既存のプロジェクトがあるとき
 
-入口 3 を選んだとき、または `project-create` が同名で止まったときは、プロジェクトを作らない。往復 1 で `project-get` と `body-get` も読み、往復 2 は本文に足りない見出しと削減時間だけを扱う。既存のタスクは、見積が無くても、そのまま親（または子）として扱う。名前や構成を直したいときは、利用者に聞いてから直す。往復 3 では、既存の親と重ならない親だけを足し、番号は既存の続きから振る。
+入口 3 を選んだとき、または `project-create` が同名で止まったときは、プロジェクトを作らない。往復 1 で `project-get` と `body-get` も読み、往復 2 は本文に足りない見出しと削減時間だけを扱う。既存のタスクは、見積が無くても、そのまま親（または子）として扱う。名前や構成を直したいときは、利用者に聞いてから直す。往復 3 では、既存の親と重ならない親だけを足し、番号は既存の続きから振る。リポジトリだけを足したいとき（後からコードを書くことになった、先方のリポジトリを使うことになった）は、往復 1〜3 と往復 4 の見積を飛ばし、往復 4 のリポジトリだけを扱う。
 
 ## 往復 1. 要件の理解
 
@@ -175,10 +175,11 @@ AI の理解を先に書いて見せ、ずれと抜けを利用者に直して�
     - 親ごとの子タスクの案
     - 重複と過剰の確認の結果（比べた範囲、消した作業、見積の前後。見つからなければそう書く）
     - プロジェクト全体の平均と 85% の値と、プロジェクトの本文の「見積」の案
+    - リポジトリ：プロジェクトにまだ紐付いていなければ、作るか、既存のものを紐付けるか、作らないか（コードを書かない案件）を聞く。作るなら、先に手順 22〜24 を済ませ、名前の案、手元の場所、写すものを示し、AWS を使う案件かと、`CLAUDE.md` の「プロジェクト概要」の案を添える
 
     範囲を足すことになったら、その親の目的を直してから見積に入れ、手順 18 と 19 をやり直して見せ直す。
 
-21. **利用者の承認を取ってから**書き込む。親ごとに、親タスクを見積と一緒に作り、本文にすべての見出しを書く。「子タスク」は手順 18 の箇条書き、「現在地」は今日の日付で「未着手。子タスクは案の段階」とする。見出しと書く内容は [rules/notion.md](../../rules/notion.md) の「親タスク」に従う。担当者は、利用者がほかの人を指定しない限り `me` にする。**子タスクの行は作らない。** 最後に、親の見積の合計を `予想開発時間` に入れ、プロジェクトの本文の「見積」を書く。
+21. **利用者の承認を取ってから**書き込む。親ごとに、親タスクを見積と一緒に作り、本文にすべての見出しを書く。「子タスク」は手順 18 の箇条書き、「現在地」は今日の日付で「未着手。子タスクは案の段階」とする。見出しと書く内容は [rules/notion.md](../../rules/notion.md) の「親タスク」に従う。担当者は、利用者がほかの人を指定しない限り `me` にする。**子タスクの行は作らない。** 最後に、親の見積の合計を `予想開発時間` に入れ、プロジェクトの本文の「見積」を書く。リポジトリを作るか紐付けると決まったら、続けて手順 22 から進める。
 
     ```bash
     node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs task-create --project PJ-000 --name "1. データ取得・投入基盤構築" \
@@ -188,10 +189,62 @@ AI の理解を先に書いて見せ、ずれと抜けを利用者に直して�
     node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs body-section PJ-000 --heading 見積 --md <「見積」の中身のパス>
     ```
 
-22. プロジェクトと親タスクの番号、見積の平均と 85% の値を報告し、先方に伝えるときは 85% の値を使うよう添える。そのうえで、親に着手するときに `/ccg:split TSK-000`（親の番号）で子タスクの行を作ることを伝える。
+### リポジトリを作る
+
+手順 22〜24 は手順 20 の前に確かめ、手順 25〜27 は手順 21 の承認で作るか紐付けると決まったときだけ行う。案件のリポジトリを GitHub に作り、雛形を写してプラグイン ccg を有効にし、`dev` を既定のブランチにして、Notion のリポジトリに登録する。共通ルール、コマンド、`notion.mjs` はプラグインから読むので写さない。写すのは、案件ごとに書き足す雛形と、GitHub や CI がリポジトリの中から読むものだけにする。ブランチの決まりは [rules/git.md](../../rules/git.md) に従い、ブランチ保護は設定しない（[rules/git.md](../../rules/git.md) の「マージ」）。
+
+22. 作る先の組織は、automation_template と同じにする。`${CLAUDE_PLUGIN_ROOT}/templates/claude-settings.json` の `repo`（`<組織>/automation_template`）から取り、決め打ちしない。名前は、プロジェクト名から英小文字とハイフンの案を作る。
+
+23. 同じ名前のリポジトリが無いことを `gh repo view <組織>/<名前>` で確かめる。あれば、既存のものを紐付けるだけにするかを往復 4 で聞く。手元の作業場所は、今いるフォルダと同じ階層の `../<名前>` にする。既にあって空でなければ止める。今いるリポジトリの中には作らない。
+
+24. 次を写す。写し元はすべて `${CLAUDE_PLUGIN_ROOT}` の下にある。
+
+    | 写すもの | 写し先 |
+    | --- | --- |
+    | `templates/claude-settings.json` | `.claude/settings.json`（プラグイン ccg を有効にする） |
+    | `templates/PULL_REQUEST_TEMPLATE.md` | `.github/PULL_REQUEST_TEMPLATE.md` |
+    | `templates/ISSUE_TEMPLATE/` | `.github/ISSUE_TEMPLATE/` |
+    | `templates/CLAUDE_template.md` | `CLAUDE.md` と `AGENTS.md`（同じ内容） |
+    | `templates/README_template.md` | `README.md` |
+    | `templates/docs/` | `docs/` |
+    | `templates/.markdownlint.jsonc` | `.markdownlint.jsonc` |
+    | `aws/templates/aws.md` | `docs/aws.md`（AWS の案件だけ） |
+
+    `rules/`、`reference/`、`aws/`、`skills/`、`scripts/` は写さない。`.gitignore` は新しく作り、`.env` を必ず入れる。言語ごとの行は、実装を始めるときに足す。
+
+25. 手元に作り、写して、最初のコミットを作る。ステージするものは写したものを名指しする（[rules/git.md](../../rules/git.md) の「コミット」）。
+
+    ```bash
+    mkdir -p ../<名前> && git -C ../<名前> init -b main
+    # 手順 24 の表のとおりに cp で写し、.gitignore を作る
+    git -C ../<名前> add .claude .github docs CLAUDE.md AGENTS.md README.md .markdownlint.jsonc .gitignore
+    git -C ../<名前> commit -m "chore: 雛形を取り込み、プラグイン ccg を有効にする"
+    ```
+
+26. GitHub に作り、`dev` を既定のブランチにする。最初のコミットだけは `main` へ直接 push する（[rules/git.md](../../rules/git.md) の「例外」）。
+
+    ```bash
+    gh repo create <組織>/<名前> --private --source=../<名前> --remote=origin --push
+    git -C ../<名前> switch -c dev && git -C ../<名前> push -u origin dev
+    gh repo edit <組織>/<名前> --default-branch dev
+    ```
+
+27. Notion に登録し、プロジェクトへ紐付ける。既存のリポジトリを紐付けるときは、手順 25 と 26 を飛ばしてここだけを行い、そのリポジトリに `.claude/settings.json` が無ければ、手順 24 の表の 1 行目を入れる PR を出すよう伝える。
+
+    ```bash
+    node ${CLAUDE_PLUGIN_ROOT}/scripts/notion.mjs repo-create --full <組織>/<名前> --project PJ-000 \
+      --url https://github.com/<組織>/<名前> --visibility private --branch dev
+    ```
+
+
+### 報告する
+
+28. プロジェクトと親タスクの番号、見積の平均と 85% の値を報告し、先方に伝えるときは 85% の値を使うよう添える。リポジトリを作ったら、URL と手元の場所を報告し、`CLAUDE.md`、`README.md`、`docs/` の「(記入)」が残っていることを伝える。そのうえで、案件のリポジトリへ移り、親に着手するときに `/ccg:split` で子タスクの行を作ることを伝える。
+
 
 ## 注意
 
+- リポジトリを public にするのは、利用者が明示したときだけにする。`NOTION_TOKEN` の入った `.env` は写さない。
 - 案件資料は、子ページ「案件資料（原文）」（口頭なら「案件資料（聞き取り）」）にそのまま入れ、本文には入れない。往復 1 で直したことは「要件の概要」に書き、資料そのものは直さない。
 - 本文の節は `body-section` で書き換える（「見積」なら `--heading 見積`）。本文を丸ごと書き直すと、後から手で書いた内容が消える。
 - 同名のプロジェクトが既にある場合は作らず、既存のものを示す。`project-create` は同名を見つけると `--dry-run` でもエラーで止まり、既存の番号と URL を出す。
