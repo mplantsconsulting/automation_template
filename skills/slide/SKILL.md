@@ -34,10 +34,11 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash(python3:*), Bash(node:*), Bas
 ### 作る
 
 4. [rules/slides.md](../../rules/slides.md) の「構成」に従い、枚ごとにタイトルとリードを決める。枚数はできるだけ少なくし、1 枚で言えることを 2 枚にしない。ここでは利用者に確かめず、そのまま作る。
-5. スライドを作るコードを書く。道具は問わない（python-pptx か pptxgenjs）。値は [reference/slide-design.md](../../reference/slide-design.md) から取り、コードの先頭に色と文字の値をまとめる。アイコンは同じファイルの「アイコン」に従い、Heroicons の outline を紺と白の PNG にして使う。
+5. スライドを作るコードを書く。道具は問わない（python-pptx か pptxgenjs）。値は [reference/slide-design.md](../../reference/slide-design.md) から取り、コードの先頭に色と文字の値をまとめる。アイコンは同じファイルの「アイコン」に従い、Heroicons の outline を紺と白の PNG にして使う。npm や pip の道具は作業用の一時フォルダに入れ、リポジトリには `package.json` や `node_modules` を作らない。
 6. 置き場所を決める。
    - 案件のリポジトリにいるときは `docs/slides/` に、作るコード、アイコン、出来上がったファイルを置く。
-   - automation_template の中では作らない。案件のものを置かないため。そのときと、git のリポジトリの外にいるときは、材料と同じフォルダに置く。材料が無ければ、置き場所を聞く。
+   - git のリポジトリの外にいるときは、材料と同じフォルダに置く。
+   - automation_template の中には作らない。案件のものを置かないため。今いる場所か材料が automation_template の中にあるときと、材料が無いときは、置き場所を聞く。
    - ファイル名は [rules/slides.md](../../rules/slides.md) の「作り方」の形（`<種類>_<内容>_<YYYYMMDD>`）にする。
 7. 作って、[reference/slide-design.md](../../reference/slide-design.md) の「画像への描き出し」のとおりに PDF と画像にする。
 
@@ -79,7 +80,7 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash(python3:*), Bash(node:*), Bas
 
 | # | 項目 | 根拠 |
 | --- | --- | --- |
-| 1 | 1 枚に結論が 1 つあり、リードだけを追って全体が分かるか | slides.md「構成」 |
+| 1 | 目次の枚を除き、1 枚に結論が 1 つあり、リードだけを追って全体が分かるか | slides.md「構成」 |
 | 2 | 消しても伝わる枚や要素（経緯、社内の事情、言い換え、読めば分かる補足）がないか。まとめられる枚がないか | slides.md「構成」 |
 | 3 | 2 枚以上の資料で、1 枚目にタイトルと目次（章とページ）があるか | slides.md「構成」 |
 | 4 | 出所が、外のデータや実測の数字を載せる枚だけにあるか | slides.md「構成」 |
