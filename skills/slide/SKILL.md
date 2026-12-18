@@ -1,5 +1,5 @@
 ---
-description: MPC の資料の形でスライドを作るか、作ったスライドをルールに沿ってレビューする。最初にどちらかを聞き、レビューなら対象の候補を自分で探して示す
+description: CCG の資料の形でスライドを作るか、作ったスライドをルールに沿ってレビューする。最初にどちらかを聞き、レビューなら対象の候補を自分で探して示す
 argument-hint: [作る | レビュー] [内容やファイルのパス]
 allowed-tools: Read, Glob, Grep, Write, Edit, Bash(python3:*), Bash(node:*), Bash(npm:*), Bash(osascript:*), Bash(pdftoppm:*), Bash(find:*), Bash(ls:*), Bash(mkdir:*), Bash(git status:*), Bash(git log:*), Bash(git rev-parse:*)
 ---
