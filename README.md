@@ -189,7 +189,7 @@ Claude Code の入力欄に、そのまま貼って使えます。案件の流�
 | [start.md](start.md) | 案件資料から最初の PR までの手順 |
 | [rules/README.md](rules/README.md) | ルールの一覧と読む場面 |
 | [aws/](aws/) | AWS の設計手順と統制。入口は [aws/AGENTS.md](aws/AGENTS.md) |
-| [reference/](reference/) | Notion の構成、見積の基準 |
+| [reference/](reference/) | Notion の構成、見積の基準、社内の言葉、スライドのデザイン |
 | [templates/](templates/) | PR と Issue のテンプレート、README と CLAUDE.md の雛形、設計文書（`docs/`）の雛形 |
 | [skills/](skills/) | コマンドの手順 |
 | [.claude-plugin/](.claude-plugin/)、[hooks/](hooks/) | プラグイン `ccg` の設定と、会話の始めにルールの場所を伝えるフック |
