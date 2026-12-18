@@ -87,5 +87,5 @@ MPC の資料のスライドで使う色、文字、配置、部品の値です�
 
 作ったスライドは、すべての枚を画像にして確かめます（[rules/slides.md](../rules/slides.md) の「作り方」）。
 
-- Mac では、Keynote か PowerPoint で PDF に書き出し、`pdftoppm -r 70 -png <PDF> <名前>` で画像にします。Keynote は `osascript` から書き出せます。
+- Mac では、Keynote か PowerPoint で PDF に書き出し、`pdftoppm -r 70 -png <PDF> <名前>` で画像にします。Keynote は `osascript` から書き出せます。`tell application "Keynote"` の中で、開く前に `activate` を呼びます。呼ばないと「接続が無効です」で止まることがあります。
 - LibreOffice は、游ゴシックやメイリオが入っていない環境では日本語の字が消えます。配置だけを確かめるときに使います。
