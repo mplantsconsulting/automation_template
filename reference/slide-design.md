@@ -87,7 +87,7 @@ MPC の資料のスライドで使う色、文字、配置、部品の値です�
 
 - [Heroicons](https://heroicons.com/) の outline を使います。Heroicons に無いものは [Tabler Icons](https://tabler.io/icons) で補い、AWS の構成図だけは AWS の公式のアイコンを使います。
 - 色は紺と白の 2 つにします。薄い地や白の地には紺、紺の地や紺の丸の中には白を置きます。
-- 線の太さは Heroicons が 1.6、Tabler が 2 です。PNG にするときは 384 px 四方で書き出し、スライドでは 0.28〜0.5 in 四方に縮めます。
+- 線の太さは Heroicons が 1.6、Tabler が 2 です。PNG にするときは 384 px 四方で書き出し、スライドでは 0.28〜0.5 in 四方に縮めます。書き出しには、例えば npm の `react-icons`（`hi2` と `tb`）で SVG を作り、`sharp` で PNG にします。
 - 紺の丸（直径 0.55〜0.95 in）の中に白のアイコンを置くと、見出しや手順の始まりが目立ちます。
 - 1 つの資料で同じ意味には同じアイコンを使います（例：メールは `envelope`、データは `circle-stack`、確認は `check-badge`）。
 
