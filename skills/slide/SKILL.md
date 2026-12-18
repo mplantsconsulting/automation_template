@@ -1,5 +1,5 @@
 ---
-description: MPC の資料の形でスライドを作るか、作ったスライドをルールに沿ってレビューする。最初にどちらかを聞き、レビューなら対象の候補を自分で探して示す
+description: CCG の資料の形でスライドを作るか、作ったスライドをルールに沿ってレビューする。最初にどちらかを聞き、レビューなら対象の候補を自分で探して示す
 argument-hint: [作る | レビュー] [内容やファイルのパス]
 allowed-tools: Read, Glob, Grep, Write, Edit, Bash(python3:*), Bash(node:*), Bash(npm:*), Bash(osascript:*), Bash(pdftoppm:*), Bash(find:*), Bash(ls:*), Bash(mkdir:*), Bash(git status:*), Bash(git log:*), Bash(git rev-parse:*)
 ---
@@ -34,7 +34,7 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash(python3:*), Bash(node:*), Bas
 ### 作る
 
 4. [rules/slides.md](../../rules/slides.md) の「構成」に従い、枚ごとにタイトルとリードを決める。枚数はできるだけ少なくし、1 枚で言えることを 2 枚にしない。ここでは利用者に確かめず、そのまま作る。
-5. スライドを作るコードを書く。道具は問わない（python-pptx か pptxgenjs）。値は [reference/slide-design.md](../../reference/slide-design.md) から取り、コードの先頭に色と文字の値をまとめる。アイコンは同じファイルの「アイコン」に従い、Heroicons の outline を紺と白の PNG にして使う。npm や pip の道具は作業用の一時フォルダに入れ、リポジトリには `package.json` や `node_modules` を作らない。
+5. スライドを作るコードを書く。道具は python-pptx にする。[reference/slide-design.md](../../reference/slide-design.md) の「土台」のとおりに `${CLAUDE_PLUGIN_ROOT}/templates/slides/ccg-template.pptx` を読み込み、その上に枚を足す。値は同じファイルから取り、コードの先頭に色と文字の値をまとめる。アイコンは同じファイルの「アイコン」に従い、Heroicons の outline を紺と白の PNG にして使う。npm や pip の道具は作業用の一時フォルダに入れ、リポジトリには `package.json` や `node_modules` を作らない。
 6. 置き場所を決める。
    - 案件のリポジトリにいるときは `docs/slides/` に、作るコード、アイコン、出来上がったファイルを置く。
    - git のリポジトリの外にいるときは、材料と同じフォルダに置く。
@@ -84,8 +84,8 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash(python3:*), Bash(node:*), Bas
 | 2 | 消しても伝わる枚や要素（経緯、社内の事情、言い換え、読めば分かる補足）がないか。まとめられる枚がないか | slides.md「構成」 |
 | 3 | 2 枚以上の資料で、1 枚目にタイトルと目次（章とページ）があるか | slides.md「構成」 |
 | 4 | 出所が、外のデータや実測の数字を載せる枚だけにあるか | slides.md「構成」 |
-| 5 | 先方向けに、社内の言葉、社内の人の名前、社内の金額がないか | slides.md「構成」、internal-terms.md |
-| 6 | 右上の表示（`confidential` か `社内用`）が合っているか | slides.md「デザイン」 |
+| 5 | 先方向けに、社内の言葉、社内の人の名前、社内の金額がないか。ファイルの情報の作成者も見る | slides.md「構成」、internal-terms.md |
+| 6 | テンプレートの上に作ってあり、右上の表示（`confidential` か `社内用`）が合っているか | slides.md「デザイン」 |
 | 7 | 箇条書きだけの枚がないか。図で示せるものを文で書いていないか | slides.md「デザイン」 |
 | 8 | カードの中にカードがないか | slides.md「デザイン」 |
 | 9 | アイコンが見出しや手順に添えてあり、同じ意味に同じアイコンを使っているか | slides.md「デザイン」、slide-design.md「アイコン」 |
